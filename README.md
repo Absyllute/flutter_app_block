@@ -1,15 +1,11 @@
 # flutter_app_block
 
-A new Flutter plugin project.
+Block apps on Android and iOS with one `AppBlocker` API.
 
-## Getting Started
+> Work in progress. Not ready for use yet.
 
-This project is a starting point for a Flutter
-[plug-in package](https://flutter.dev/to/develop-plugins),
-a specialized package that includes platform-specific implementation code for
-Android and/or iOS.
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-
+## Planned features
+- One API for both platforms
+- App picker (custom on Android, Apple's on iOS)
+- Block screen / Screen Time shield
+- Permission check and request

@@ -1,7 +1,19 @@
-
 import 'flutter_app_block_platform_interface.dart';
 
-class FlutterAppBlock {
+/// The single entry point for the plugin.
+///
+/// Use it like this:
+/// ```dart
+/// final blocker = AppBlocker.instance;
+/// ```
+class AppBlocker {
+  AppBlocker._(); // private constructor: nobody can create extra copies
+
+  /// The one shared instance.
+  static final AppBlocker instance = AppBlocker._();
+
+  /// Temporary method from the template. We'll delete it once we have real
+  /// methods. It proves Dart can talk to Kotlin and Swift.
   Future<String?> getPlatformVersion() {
     return FlutterAppBlockPlatform.instance.getPlatformVersion();
   }

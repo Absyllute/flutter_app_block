@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "flutter_app_block",
     platforms: [
-        .iOS("15.0")
+        .iOS("16.0")
     ],
     products: [
         .library(name: "flutter-app-block", targets: ["flutter_app_block"])

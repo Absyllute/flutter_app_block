@@ -1,7 +1,13 @@
 name: flutter_app_block
-description: "A new Flutter plugin project."
+description: Block apps on Android and iOS with one AppBlocker API. Custom app picker, block screen and Screen Time support.
 version: 0.0.1
-homepage:
+repository: https://github.com/Absyllute/flutter_app_block
+issue_tracker: https://github.com/Absyllute/flutter_app_block/issues
+topics:
+  - app-blocking
+  - screen-time
+  - digital-wellbeing
+  - focus
 
 environment:
   sdk: ^3.15.0-183.0.dev

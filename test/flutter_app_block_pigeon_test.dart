@@ -1,35 +1,17 @@
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app_block/flutter_app_block_pigeon.dart';
 import 'package:flutter_app_block/src/messages.g.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  test('getPlatformVersion', () async {
-    final api = FakeFlutterAppBlockPluginApi(platformVersion: '42');
-    final plugin = PigeonFlutterAppBlock(api: api);
-
-    expect(await plugin.getPlatformVersion(), '42');
-  });
+/// Pretends to be the native side and always answers '42'.
+class FakeHostApi extends FlutterAppBlockPluginApi {
+  @override
+  Future<String> getPlatformVersion() async => '42';
 }
 
-/// Fake implementation of the Pigeon API that provides a pre-set response.
-class FakeFlutterAppBlockPluginApi implements FlutterAppBlockPluginApi {
-  FakeFlutterAppBlockPluginApi({required this.platformVersion});
+void main() {
+  test('getPlatformVersion returns what the host api returns', () async {
+    final platform = PigeonFlutterAppBlock(api: FakeHostApi());
 
-  final String platformVersion;
-
-  @override
-  Future<String> getPlatformVersion() async {
-    return platformVersion;
-  }
-
-  @override
-  // ignore: non_constant_identifier_names
-  BinaryMessenger? get pigeonVar_binaryMessenger => null;
-
-  @override
-  // ignore: non_constant_identifier_names
-  String get pigeonVar_messageChannelSuffix => '';
+    expect(await platform.getPlatformVersion(), '42');
+  });
 }
