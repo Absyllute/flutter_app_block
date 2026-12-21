@@ -1,5 +1,13 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.absyllute.flutter_app_block">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lets us see apps that have a launcher icon, without needing the
+         broad QUERY_ALL_PACKAGES permission that Google Play restricts. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application>
         <service

@@ -12,6 +12,8 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import android.os.Handler
+import android.os.Looper
 
 /** FlutterAppBlockPlugin */
 class FlutterAppBlockPlugin :
@@ -23,6 +25,10 @@ class FlutterAppBlockPlugin :
 
     // Set while we wait for the user to come back from the Settings screen.
     private var waiting: Continuation<Unit>? = null
+
+    // "by lazy" means it's only created the first time it's used, so
+    // creating the plugin in a unit test doesn't need a real Android looper.
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     // Tells us when the user returns to the app.
     private val lifecycleCallbacks =
@@ -117,12 +123,26 @@ class FlutterAppBlockPlugin :
         return checkPermission()
     }
 
-    // TODO: real list comes in the next Android commit.
+    // Reading the app list and drawing icons is slow, so it runs on its own
+    // thread. The answer is sent back on the main thread, which is where
+    // Flutter expects replies.
     override suspend fun getInstalledApps(
         includeSystemApps: Boolean,
         includeIcons: Boolean,
         iconSizePx: Long,
-    ): List<InstalledAppDto?> = emptyList()
+    ): List<InstalledAppDto?> {
+        val ctx = context ?: throw FlutterError("no-context", "Plugin is not attached.", null)
+
+        return suspendCoroutine { continuation ->
+            Thread {
+                val result =
+                    runCatching {
+                        InstalledAppsLoader(ctx).load(includeSystemApps, includeIcons, iconSizePx.toInt())
+                    }
+                mainHandler.post { continuation.resumeWith(result) }
+            }.start()
+        }
+    }
 
     private fun resumeWaiting() {
         val continuation = waiting
