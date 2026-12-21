@@ -1,3 +1,4 @@
+import FamilyControls
 import Flutter
 import UIKit
 
@@ -11,14 +12,35 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
     return "iOS " + UIDevice.current.systemVersion
   }
 
-  // TODO: real Family Controls checks come in the next iOS commit.
+  /// Looks at the current Screen Time permission without asking the user.
   public func checkPermission() throws -> PermissionStateDto {
-    return PermissionStateDto(status: .notDetermined, missing: [])
+    return permissionState(for: AuthorizationCenter.shared.authorizationStatus)
   }
 
-  // "async" lets this function wait (for example while the user answers
-  // Apple's Screen Time prompt). The real version comes later.
+  /// Shows Apple's Screen Time prompt (if the user hasn't answered yet),
+  /// waits for the answer, then returns the new state.
   public func requestPermission() async throws -> PermissionStateDto {
+    do {
+      try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+    } catch {
+      // The user said no, or the system refused. Either way we don't crash:
+      // we report whatever the status is now, which will not be "granted".
+    }
     return try checkPermission()
+  }
+
+  /// Turns Apple's status into the data our Dart side understands.
+  private func permissionState(for status: AuthorizationStatus) -> PermissionStateDto {
+    switch status {
+    case .approved:
+      return PermissionStateDto(status: .granted, missing: [])
+    case .denied:
+      return PermissionStateDto(status: .denied, missing: [.familyControls])
+    case .notDetermined:
+      return PermissionStateDto(status: .notDetermined, missing: [.familyControls])
+    @unknown default:
+      // A status added by a future iOS version. Treat it as not allowed.
+      return PermissionStateDto(status: .denied, missing: [.familyControls])
+    }
   }
 }
