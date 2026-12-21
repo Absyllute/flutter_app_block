@@ -23,11 +23,15 @@ Future<_Outcome> _open(
   WidgetTester tester, {
   AppSelection? initial,
   AppPickerLabels labels = const AppPickerLabels(),
+  ThemeMode themeMode = ThemeMode.light,
 }) async {
   final outcome = _Outcome();
 
   await tester.pumpWidget(
     MaterialApp(
+      themeMode: themeMode,
+      theme: ThemeData(),
+      darkTheme: ThemeData.dark(),
       home: Scaffold(
         body: Builder(
           builder: (context) => Center(
@@ -63,6 +67,33 @@ void main() {
     expect(find.text('Gamma'), findsOneWidget);
   });
 
+  testWidgets('works in dark theme too', (tester) async {
+    await _open(tester, themeMode: ThemeMode.dark);
+
+    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('shows how many apps are ticked', (tester) async {
+    await _open(tester);
+
+    expect(find.text('0 selected'), findsOneWidget);
+
+    await tester.tap(find.text('Alpha'));
+    await tester.pump();
+
+    expect(find.text('1 selected'), findsOneWidget);
+  });
+
+  testWidgets('the selected count text can be changed', (tester) async {
+    await _open(
+      tester,
+      labels: AppPickerLabels(selectedCount: (count) => 'Picked $count'),
+    );
+
+    expect(find.text('Picked 0'), findsOneWidget);
+  });
+
   testWidgets('search filters by name and ignores capital letters', (
     tester,
   ) async {
@@ -74,6 +105,24 @@ void main() {
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Alpha'), findsNothing);
     expect(find.text('Gamma'), findsNothing);
+  });
+
+  testWidgets('the clear button empties the search', (tester) async {
+    await _open(tester);
+
+    expect(find.byIcon(Icons.close), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'gam');
+    await tester.pump();
+
+    expect(find.text('Alpha'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+
+    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('Gamma'), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsNothing);
   });
 
   testWidgets('shows a message when nothing matches', (tester) async {
