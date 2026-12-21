@@ -1,26 +1,125 @@
 package com.absyllute.flutter_app_block
 
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 /** FlutterAppBlockPlugin */
 class FlutterAppBlockPlugin :
     FlutterPlugin,
+    ActivityAware,
     FlutterAppBlockPluginApi {
+    private var context: Context? = null
+    private var activity: Activity? = null
+
+    // Set while we wait for the user to come back from the Settings screen.
+    private var waiting: Continuation<Unit>? = null
+
+    // Tells us when the user returns to the app.
+    private val lifecycleCallbacks =
+        object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: Activity) {
+                if (activity === this@FlutterAppBlockPlugin.activity) resumeWaiting()
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        }
+
+    // ---- plugin attach / detach ----
+
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
+        context = flutterPluginBinding.applicationContext
+        (context as? Application)?.registerActivityLifecycleCallbacks(lifecycleCallbacks)
         FlutterAppBlockPluginApi.setUp(flutterPluginBinding.binaryMessenger, this)
     }
 
-    override fun getPlatformVersion(): String = "Android ${android.os.Build.VERSION.RELEASE}"
-
-    // TODO: real checks come in the next Android commit.
-    override fun checkPermission(): PermissionStateDto =
-        PermissionStateDto(status = PermissionStatusDto.NOT_DETERMINED, missing = emptyList())
-
-    // "suspend" is how Kotlin writes a function that can wait (for example
-    // while the user flips a switch in Settings). The real version comes later.
-    override suspend fun requestPermission(): PermissionStateDto = checkPermission()
-
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         FlutterAppBlockPluginApi.setUp(binding.binaryMessenger, null)
+        (context as? Application)?.unregisterActivityLifecycleCallbacks(lifecycleCallbacks)
+        resumeWaiting()
+        context = null
+    }
+
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        activity = binding.activity
+    }
+
+    override fun onDetachedFromActivityForConfigChanges() {
+        activity = null
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+        activity = binding.activity
+    }
+
+    override fun onDetachedFromActivity() {
+        activity = null
+        resumeWaiting() // don't leave the caller hanging
+    }
+
+    // ---- API ----
+
+    override fun getPlatformVersion(): String = "Android ${android.os.Build.VERSION.RELEASE}"
+
+    override fun checkPermission(): PermissionStateDto {
+        val ctx = context ?: throw FlutterError("no-context", "Plugin is not attached.", null)
+
+        val enabledServices =
+            Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+
+        val accessibilityOn =
+            AccessibilityCheck.isServiceEnabled(
+                enabledServices = enabledServices,
+                packageName = ctx.packageName,
+                serviceClassName = BlockerAccessibilityService::class.java.name,
+            )
+
+        return if (accessibilityOn) {
+            PermissionStateDto(status = PermissionStatusDto.GRANTED, missing = emptyList())
+        } else {
+            PermissionStateDto(
+                status = PermissionStatusDto.DENIED,
+                missing = listOf(PermissionRequirementDto.ACCESSIBILITY),
+            )
+        }
+    }
+
+    // "suspend" is how Kotlin writes a function that can wait. Here it waits
+    // while the user flips the switch in Settings and comes back.
+    override suspend fun requestPermission(): PermissionStateDto {
+        val current = checkPermission()
+        if (current.status == PermissionStatusDto.GRANTED) return current
+
+        val currentActivity =
+            activity
+                ?: throw FlutterError("no-activity", "No visible screen to open Settings from.", null)
+
+        resumeWaiting() // if an older request is still waiting, let it finish
+        suspendCoroutine { continuation ->
+            waiting = continuation
+            currentActivity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+
+        return checkPermission()
+    }
+
+    private fun resumeWaiting() {
+        val continuation = waiting
+        waiting = null
+        continuation?.resume(Unit)
     }
 }

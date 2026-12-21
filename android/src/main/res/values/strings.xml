@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flutter_app_block_service_label">App blocker</string>
+    <string name="flutter_app_block_service_description">Lets this app notice which app is open so it can show a block screen for the apps you choose. It does not read what is on screen.</string>
+</resources>
