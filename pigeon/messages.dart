@@ -1,14 +1,24 @@
 import 'package:pigeon/pigeon.dart';
 
-// This file is where you define the interface between Dart code and host
-// platform code. After editing this file, run
+// This file defines the calls between Dart and the native code.
+// After editing it, regenerate everything with:
 //   dart run pigeon --input pigeon/messages.dart
-// to re-generate all of the output files.
 //
-// If you add new platforms to your plugin, add the corresponding output
-// options in the PigeonOptions below.
-//
-// To learn more about Pigeon, see https://pub.dev/packages/pigeon.
+// The "Dto" types below are only for passing data across. The public
+// types users see (PermissionState and so on) live in lib/src/models.
+
+enum PermissionStatusDto { granted, denied, restricted, notDetermined }
+
+enum PermissionRequirementDto { familyControls, accessibility, notifications }
+
+class PermissionStateDto {
+  PermissionStateDto({required this.status, required this.missing});
+
+  PermissionStatusDto status;
+
+  // The "?" inside the list is a Pigeon requirement. We filter out nulls in Dart.
+  List<PermissionRequirementDto?> missing;
+}
 
 @ConfigurePigeon(
   PigeonOptions(
@@ -26,4 +36,12 @@ import 'package:pigeon/pigeon.dart';
 abstract class FlutterAppBlockPluginApi {
   /// Returns the system version of the host platform.
   String getPlatformVersion();
+
+  /// Looks at the current permissions without asking the user for anything.
+  PermissionStateDto checkPermission();
+
+  /// Asks the user for whatever is missing, then returns the new state.
+  /// It's async because the user might leave the app to flip a switch.
+  @async
+  PermissionStateDto requestPermission();
 }

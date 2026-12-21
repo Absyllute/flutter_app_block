@@ -1,17 +1,110 @@
+import 'package:flutter_app_block/flutter_app_block.dart';
 import 'package:flutter_app_block/flutter_app_block_pigeon.dart';
 import 'package:flutter_app_block/src/messages.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Pretends to be the native side and always answers '42'.
+/// Pretends to be the native side and gives whatever answers we set.
 class FakeHostApi extends FlutterAppBlockPluginApi {
+  PermissionStateDto checkResult = PermissionStateDto(
+    status: PermissionStatusDto.granted,
+    missing: [],
+  );
+
+  PermissionStateDto requestResult = PermissionStateDto(
+    status: PermissionStatusDto.granted,
+    missing: [],
+  );
+
   @override
   Future<String> getPlatformVersion() async => '42';
+
+  @override
+  Future<PermissionStateDto> checkPermission() async => checkResult;
+
+  @override
+  Future<PermissionStateDto> requestPermission() async => requestResult;
 }
 
 void main() {
-  test('getPlatformVersion returns what the host api returns', () async {
-    final platform = PigeonFlutterAppBlock(api: FakeHostApi());
+  late FakeHostApi fake;
+  late PigeonFlutterAppBlock platform;
 
+  setUp(() {
+    fake = FakeHostApi();
+    platform = PigeonFlutterAppBlock(api: fake);
+  });
+
+  test('getPlatformVersion returns what the host api returns', () async {
     expect(await platform.getPlatformVersion(), '42');
+  });
+
+  group('checkPermission', () {
+    test('maps a granted result', () async {
+      final state = await platform.checkPermission();
+
+      expect(state.status, PermissionStatus.granted);
+      expect(state.missing, isEmpty);
+    });
+
+    test('maps every status', () async {
+      final expected = {
+        PermissionStatusDto.granted: PermissionStatus.granted,
+        PermissionStatusDto.denied: PermissionStatus.denied,
+        PermissionStatusDto.restricted: PermissionStatus.restricted,
+        PermissionStatusDto.notDetermined: PermissionStatus.notDetermined,
+      };
+
+      for (final entry in expected.entries) {
+        fake.checkResult = PermissionStateDto(status: entry.key, missing: []);
+
+        final state = await platform.checkPermission();
+
+        expect(state.status, entry.value);
+      }
+    });
+
+    test('maps every missing requirement', () async {
+      fake.checkResult = PermissionStateDto(
+        status: PermissionStatusDto.denied,
+        missing: [
+          PermissionRequirementDto.familyControls,
+          PermissionRequirementDto.accessibility,
+          PermissionRequirementDto.notifications,
+        ],
+      );
+
+      final state = await platform.checkPermission();
+
+      expect(state.missing, [
+        PermissionRequirement.familyControls,
+        PermissionRequirement.accessibility,
+        PermissionRequirement.notifications,
+      ]);
+    });
+
+    test('ignores null entries in the missing list', () async {
+      fake.checkResult = PermissionStateDto(
+        status: PermissionStatusDto.denied,
+        missing: [null, PermissionRequirementDto.notifications, null],
+      );
+
+      final state = await platform.checkPermission();
+
+      expect(state.missing, [PermissionRequirement.notifications]);
+    });
+  });
+
+  group('requestPermission', () {
+    test('maps the result after asking', () async {
+      fake.requestResult = PermissionStateDto(
+        status: PermissionStatusDto.denied,
+        missing: [PermissionRequirementDto.accessibility],
+      );
+
+      final state = await platform.requestPermission();
+
+      expect(state.isGranted, false);
+      expect(state.missing, [PermissionRequirement.accessibility]);
+    });
   });
 }

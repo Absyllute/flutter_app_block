@@ -1,6 +1,7 @@
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'flutter_app_block_pigeon.dart';
+import 'src/models/permission_state.dart';
 
 abstract class FlutterAppBlockPlatform extends PlatformInterface {
   /// Constructs a FlutterAppBlockPlatform.
@@ -25,5 +26,13 @@ abstract class FlutterAppBlockPlatform extends PlatformInterface {
 
   Future<String?> getPlatformVersion() {
     throw UnimplementedError('platformVersion() has not been implemented.');
+  }
+
+  Future<PermissionState> checkPermission() {
+    throw UnimplementedError('checkPermission() has not been implemented.');
+  }
+
+  Future<PermissionState> requestPermission() {
+    throw UnimplementedError('requestPermission() has not been implemented.');
   }
 }
