@@ -29,6 +29,11 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
     return try checkPermission()
   }
 
+    // iOS can't see which apps are installed, so this always returns nothing.
+    public func getInstalledApps(includeSystemApps: Bool, includeIcons: Bool, iconSizePx: Int64) async throws -> [InstalledAppDto?] {
+      return []
+    }
+
   /// Turns Apple's status into the data our Dart side understands.
   private func permissionState(for status: AuthorizationStatus) -> PermissionStateDto {
     switch status {

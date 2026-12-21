@@ -237,6 +237,56 @@ struct PermissionStateDto: Hashable, CustomStringConvertible {
   }
 }
 
+/// Generated class from Pigeon that represents data sent in messages.
+struct InstalledAppDto: Hashable, CustomStringConvertible {
+  var name: String
+  var packageName: String
+  var isSystemApp: Bool
+  var icon: FlutterStandardTypedData? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> InstalledAppDto? {
+    let name = pigeonVar_list[0] as! String
+    let packageName = pigeonVar_list[1] as! String
+    let isSystemApp = pigeonVar_list[2] as! Bool
+    let icon: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[3])
+
+    return InstalledAppDto(
+      name: name,
+      packageName: packageName,
+      isSystemApp: isSystemApp,
+      icon: icon
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      name,
+      packageName,
+      isSystemApp,
+      icon,
+    ]
+  }
+  static func == (lhs: InstalledAppDto, rhs: InstalledAppDto) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.name, rhs.name) && MessagesPigeonInternal.deepEquals(lhs.packageName, rhs.packageName) && MessagesPigeonInternal.deepEquals(lhs.isSystemApp, rhs.isSystemApp) && MessagesPigeonInternal.deepEquals(lhs.icon, rhs.icon)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("InstalledAppDto")
+    MessagesPigeonInternal.deepHash(value: name, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: packageName, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: isSystemApp, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: icon, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "InstalledAppDto(name: \(String(describing: name)), packageName: \(String(describing: packageName)), isSystemApp: \(String(describing: isSystemApp)), icon: \(String(describing: icon)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -254,6 +304,8 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       return nil
     case 131:
       return PermissionStateDto.fromList(self.readValue() as! [Any?])
+    case 132:
+      return InstalledAppDto.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -270,6 +322,9 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.rawValue)
     } else if let value = value as? PermissionStateDto {
       super.writeByte(131)
+      super.writeValue(value.toList())
+    } else if let value = value as? InstalledAppDto {
+      super.writeByte(132)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -301,6 +356,9 @@ protocol FlutterAppBlockPluginApi {
   /// Asks the user for whatever is missing, then returns the new state.
   /// It's async because the user might leave the app to flip a switch.
   func requestPermission() async throws -> PermissionStateDto
+  /// Android only. Lists the apps that have a launcher icon.
+  /// iOS returns an empty list because it doesn't let apps see what's installed.
+  func getInstalledApps(includeSystemApps: Bool, includeIcons: Bool, iconSizePx: Int64) async throws -> [InstalledAppDto?]
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -353,6 +411,27 @@ class FlutterAppBlockPluginApiSetup {
       }
     } else {
       requestPermissionChannel.setMessageHandler(nil)
+    }
+    /// Android only. Lists the apps that have a launcher icon.
+    /// iOS returns an empty list because it doesn't let apps see what's installed.
+    let getInstalledAppsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.getInstalledApps\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getInstalledAppsChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let includeSystemAppsArg = args[0] as! Bool
+        let includeIconsArg = args[1] as! Bool
+        let iconSizePxArg = args[2] as! Int64
+        Task { @MainActor in
+          do {
+            let result = try await api.getInstalledApps(includeSystemApps: includeSystemAppsArg, includeIcons: includeIconsArg, iconSizePx: iconSizePxArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getInstalledAppsChannel.setMessageHandler(nil)
     }
   }
 }

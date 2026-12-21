@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_app_block/src/models/installed_app.dart';
 
 import 'flutter_app_block_platform_interface.dart';
 import 'src/messages.g.dart';
@@ -26,6 +27,31 @@ class PigeonFlutterAppBlock extends FlutterAppBlockPlatform {
   @override
   Future<PermissionState> requestPermission() async {
     return _toPermissionState(await _hostApi.requestPermission());
+  }
+
+  @override
+  Future<List<InstalledApp>> getInstalledApps({
+    required bool showSystemApps,
+    required bool includeIcons,
+    required int iconSize,
+  }) async {
+    final dtos = await _hostApi.getInstalledApps(
+      showSystemApps,
+      includeIcons,
+      iconSize,
+    );
+
+    return dtos
+        .whereType<InstalledAppDto>() // drops any nulls
+        .map(
+          (dto) => InstalledApp(
+            name: dto.name,
+            packageName: dto.packageName,
+            isSystemApp: dto.isSystemApp,
+            icon: dto.icon,
+          ),
+        )
+        .toList();
   }
 }
 

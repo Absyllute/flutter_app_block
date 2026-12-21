@@ -117,6 +117,13 @@ class FlutterAppBlockPlugin :
         return checkPermission()
     }
 
+    // TODO: real list comes in the next Android commit.
+    override suspend fun getInstalledApps(
+        includeSystemApps: Boolean,
+        includeIcons: Boolean,
+        iconSizePx: Long,
+    ): List<InstalledAppDto?> = emptyList()
+
     private fun resumeWaiting() {
         val continuation = waiting
         waiting = null

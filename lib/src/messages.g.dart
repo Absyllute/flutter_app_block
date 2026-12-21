@@ -147,6 +147,65 @@ class PermissionStateDto {
   }
 }
 
+class InstalledAppDto {
+  InstalledAppDto({
+    required this.name,
+    required this.packageName,
+    required this.isSystemApp,
+    this.icon,
+  });
+
+  String name;
+
+  String packageName;
+
+  bool isSystemApp;
+
+  Uint8List? icon;
+
+  List<Object?> _toList() {
+    return <Object?>[name, packageName, isSystemApp, icon];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static InstalledAppDto decode(Object result) {
+    result as List<Object?>;
+    return InstalledAppDto(
+      name: result[0]! as String,
+      packageName: result[1]! as String,
+      isSystemApp: result[2]! as bool,
+      icon: result[3] as Uint8List?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! InstalledAppDto || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(name, other.name) &&
+        _deepEquals(packageName, other.packageName) &&
+        _deepEquals(isSystemApp, other.isSystemApp) &&
+        _deepEquals(icon, other.icon);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'InstalledAppDto(name: $name, packageName: $packageName, isSystemApp: $isSystemApp, icon: $icon)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -162,6 +221,9 @@ class _PigeonCodec extends StandardMessageCodec {
       writeValue(buffer, value.index);
     } else if (value is PermissionStateDto) {
       buffer.putUint8(131);
+      writeValue(buffer, value.encode());
+    } else if (value is InstalledAppDto) {
+      buffer.putUint8(132);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -179,6 +241,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : PermissionRequirementDto.values[value];
       case 131:
         return PermissionStateDto.decode(readValue(buffer)!);
+      case 132:
+        return InstalledAppDto.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -258,5 +322,31 @@ class FlutterAppBlockPluginApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as PermissionStateDto;
+  }
+
+  /// Android only. Lists the apps that have a launcher icon.
+  /// iOS returns an empty list because it doesn't let apps see what's installed.
+  Future<List<InstalledAppDto?>> getInstalledApps(
+    bool includeSystemApps,
+    bool includeIcons,
+    int iconSizePx,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.getInstalledApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[includeSystemApps, includeIcons, iconSizePx],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<InstalledAppDto?>();
   }
 }

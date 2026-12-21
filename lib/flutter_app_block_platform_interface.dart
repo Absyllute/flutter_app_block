@@ -1,3 +1,4 @@
+import 'package:flutter_app_block/src/models/installed_app.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'flutter_app_block_pigeon.dart';
@@ -34,5 +35,13 @@ abstract class FlutterAppBlockPlatform extends PlatformInterface {
 
   Future<PermissionState> requestPermission() {
     throw UnimplementedError('requestPermission() has not been implemented.');
+  }
+
+  Future<List<InstalledApp>> getInstalledApps({
+    required bool showSystemApps,
+    required bool includeIcons,
+    required int iconSize,
+  }) {
+    throw UnimplementedError('getInstalledApps() has not been implemented.');
   }
 }

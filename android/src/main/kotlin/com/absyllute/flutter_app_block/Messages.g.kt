@@ -267,6 +267,55 @@ data class PermissionStateDto (
     return "PermissionStateDto(status=$status, missing=$missing)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class InstalledAppDto (
+  val name: String,
+  val packageName: String,
+  val isSystemApp: Boolean,
+  val icon: ByteArray? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): InstalledAppDto {
+      val name = pigeonVar_list[0] as String
+      val packageName = pigeonVar_list[1] as String
+      val isSystemApp = pigeonVar_list[2] as Boolean
+      val icon = pigeonVar_list[3] as ByteArray?
+      return InstalledAppDto(name, packageName, isSystemApp, icon)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      name,
+      packageName,
+      isSystemApp,
+      icon,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as InstalledAppDto
+    return MessagesPigeonUtils.deepEquals(this.name, other.name) && MessagesPigeonUtils.deepEquals(this.packageName, other.packageName) && MessagesPigeonUtils.deepEquals(this.isSystemApp, other.isSystemApp) && MessagesPigeonUtils.deepEquals(this.icon, other.icon)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.name)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.isSystemApp)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.icon)
+    return result
+  }
+  override fun toString(): String {
+    return "InstalledAppDto(name=$name, packageName=$packageName, isSystemApp=$isSystemApp, icon=${icon?.contentToString()})"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -283,6 +332,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       131.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           PermissionStateDto.fromList(it)
+        }
+      }
+      132.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          InstalledAppDto.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -302,6 +356,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.toList())
       }
+      is InstalledAppDto -> {
+        stream.write(132)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -319,6 +377,11 @@ interface FlutterAppBlockPluginApi {
    * It's async because the user might leave the app to flip a switch.
    */
   suspend fun requestPermission(): PermissionStateDto
+  /**
+   * Android only. Lists the apps that have a launcher icon.
+   * iOS returns an empty list because it doesn't let apps see what's installed.
+   */
+  suspend fun getInstalledApps(includeSystemApps: Boolean, includeIcons: Boolean, iconSizePx: Long): List<InstalledAppDto?>
 
   companion object {
     /** The codec used by FlutterAppBlockPluginApi. */
@@ -366,6 +429,27 @@ interface FlutterAppBlockPluginApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.requestPermission())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.getInstalledApps$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val includeSystemAppsArg = args[0] as Boolean
+            val includeIconsArg = args[1] as Boolean
+            val iconSizePxArg = args[2] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getInstalledApps(includeSystemAppsArg, includeIconsArg, iconSizePxArg))
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

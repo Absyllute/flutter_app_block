@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_app_block/flutter_app_block.dart';
 import 'package:flutter_app_block/flutter_app_block_pigeon.dart';
 import 'package:flutter_app_block/src/messages.g.dart';
@@ -23,6 +25,23 @@ class FakeHostApi extends FlutterAppBlockPluginApi {
 
   @override
   Future<PermissionStateDto> requestPermission() async => requestResult;
+
+  List<InstalledAppDto?> appsResult = [];
+  bool? lastIncludeSystemApps;
+  bool? lastIncludeIcons;
+  int? lastIconSizePx;
+
+  @override
+  Future<List<InstalledAppDto?>> getInstalledApps(
+    bool includeSystemApps,
+    bool includeIcons,
+    int iconSizePx,
+  ) async {
+    lastIncludeSystemApps = includeSystemApps;
+    lastIncludeIcons = includeIcons;
+    lastIconSizePx = iconSizePx;
+    return appsResult;
+  }
 }
 
 void main() {
@@ -105,6 +124,63 @@ void main() {
 
       expect(state.isGranted, false);
       expect(state.missing, [PermissionRequirement.accessibility]);
+    });
+  });
+
+  group('getInstalledApps', () {
+    test('maps every field', () async {
+      fake.appsResult = [
+        InstalledAppDto(
+          name: 'Chat',
+          packageName: 'com.example.chat',
+          isSystemApp: true,
+          icon: Uint8List.fromList([9, 8]),
+        ),
+      ];
+
+      final apps = await platform.getInstalledApps(
+        showSystemApps: true,
+        includeIcons: true,
+        iconSize: 96,
+      );
+
+      expect(apps.single.name, 'Chat');
+      expect(apps.single.packageName, 'com.example.chat');
+      expect(apps.single.isSystemApp, true);
+      expect(apps.single.icon, Uint8List.fromList([9, 8]));
+    });
+
+    test('ignores null entries', () async {
+      fake.appsResult = [
+        null,
+        InstalledAppDto(
+          name: 'Chat',
+          packageName: 'com.example.chat',
+          isSystemApp: false,
+        ),
+        null,
+      ];
+
+      final apps = await platform.getInstalledApps(
+        showSystemApps: false,
+        includeIcons: false,
+        iconSize: 96,
+      );
+
+      expect(apps, hasLength(1));
+      expect(apps.single.icon, isNull);
+    });
+
+    test('passes the options to the host api', () async {
+      await platform.getInstalledApps(
+        showSystemApps: true,
+        includeIcons: false,
+        iconSize: 128,
+      );
+
+      expect(fake.lastIncludeSystemApps, true);
+      expect(fake.lastIncludeIcons, false);
+      expect(fake.lastIconSizePx, 128);
     });
   });
 }

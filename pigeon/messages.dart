@@ -20,6 +20,20 @@ class PermissionStateDto {
   List<PermissionRequirementDto?> missing;
 }
 
+class InstalledAppDto {
+  InstalledAppDto({
+    required this.name,
+    required this.packageName,
+    required this.isSystemApp,
+    this.icon,
+  });
+
+  String name;
+  String packageName;
+  bool isSystemApp;
+  Uint8List? icon;
+}
+
 @ConfigurePigeon(
   PigeonOptions(
     dartPackageName: 'flutter_app_block',
@@ -44,4 +58,13 @@ abstract class FlutterAppBlockPluginApi {
   /// It's async because the user might leave the app to flip a switch.
   @async
   PermissionStateDto requestPermission();
+
+  /// Android only. Lists the apps that have a launcher icon.
+  /// iOS returns an empty list because it doesn't let apps see what's installed.
+  @async
+  List<InstalledAppDto?> getInstalledApps(
+    bool includeSystemApps,
+    bool includeIcons,
+    int iconSizePx,
+  );
 }
