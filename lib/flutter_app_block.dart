@@ -2,6 +2,7 @@ export 'src/models/app_selection.dart';
 export 'src/models/permission_state.dart';
 export 'src/models/shield_config.dart';
 export 'src/models/installed_app.dart';
+export 'src/widgets/app_picker_sheet.dart';
 
 import 'package:flutter_app_block/flutter_app_block.dart';
 
