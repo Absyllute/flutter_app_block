@@ -1,3 +1,7 @@
+export 'src/models/app_selection.dart';
+export 'src/models/permission_state.dart';
+export 'src/models/shield_config.dart';
+
 import 'flutter_app_block_platform_interface.dart';
 
 /// The single entry point for the plugin.
