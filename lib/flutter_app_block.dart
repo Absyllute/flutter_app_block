@@ -4,6 +4,7 @@ export 'src/models/shield_config.dart';
 export 'src/models/installed_app.dart';
 
 import 'package:flutter_app_block/flutter_app_block.dart';
+
 import 'flutter_app_block_platform_interface.dart';
 
 /// The single entry point for the plugin.
