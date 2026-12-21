@@ -316,6 +316,55 @@ data class InstalledAppDto (
     return "InstalledAppDto(name=$name, packageName=$packageName, isSystemApp=$isSystemApp, icon=${icon?.contentToString()})"
   }
 }
+
+/**
+ * An AppSelection in a form that can cross to native code.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AppSelectionDto (
+  val encoded: String,
+  val appCount: Long,
+  val categoryCount: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AppSelectionDto {
+      val encoded = pigeonVar_list[0] as String
+      val appCount = pigeonVar_list[1] as Long
+      val categoryCount = pigeonVar_list[2] as Long
+      return AppSelectionDto(encoded, appCount, categoryCount)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      encoded,
+      appCount,
+      categoryCount,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AppSelectionDto
+    return MessagesPigeonUtils.deepEquals(this.encoded, other.encoded) && MessagesPigeonUtils.deepEquals(this.appCount, other.appCount) && MessagesPigeonUtils.deepEquals(this.categoryCount, other.categoryCount)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.encoded)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.appCount)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.categoryCount)
+    return result
+  }
+  override fun toString(): String {
+    return "AppSelectionDto(encoded=$encoded, appCount=$appCount, categoryCount=$categoryCount)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -339,6 +388,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
           InstalledAppDto.fromList(it)
         }
       }
+      133.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AppSelectionDto.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -358,6 +412,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       is InstalledAppDto -> {
         stream.write(132)
+        writeValue(stream, value.toList())
+      }
+      is AppSelectionDto -> {
+        stream.write(133)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -382,6 +440,12 @@ interface FlutterAppBlockPluginApi {
    * iOS returns an empty list because it doesn't let apps see what's installed.
    */
   suspend fun getInstalledApps(includeSystemApps: Boolean, includeIcons: Boolean, iconSizePx: Long): List<InstalledAppDto?>
+  /**
+   * iOS: shows Apple's app picker and returns what the user chose
+   * (null if they cancelled). [initial] is what starts out ticked.
+   * Android never calls this, it uses a Flutter picker instead.
+   */
+  suspend fun pickAppsNative(initial: AppSelectionDto?): AppSelectionDto?
 
   companion object {
     /** The codec used by FlutterAppBlockPluginApi. */
@@ -450,6 +514,25 @@ interface FlutterAppBlockPluginApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.getInstalledApps(includeSystemAppsArg, includeIconsArg, iconSizePxArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.pickAppsNative$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val initialArg = args[0] as AppSelectionDto?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pickAppsNative(initialArg))
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

@@ -144,6 +144,10 @@ class FlutterAppBlockPlugin :
         }
     }
 
+    // Android uses the Flutter picker, so this is never called here.
+    override suspend fun pickAppsNative(initial: AppSelectionDto?): AppSelectionDto? =
+        throw FlutterError("unsupported", "Android uses the Flutter app picker.", null)
+
     private fun resumeWaiting() {
         val continuation = waiting
         waiting = null

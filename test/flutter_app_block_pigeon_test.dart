@@ -42,6 +42,15 @@ class FakeHostApi extends FlutterAppBlockPluginApi {
     lastIconSizePx = iconSizePx;
     return appsResult;
   }
+
+  AppSelectionDto? pickResult;
+  AppSelectionDto? lastPickInitial;
+
+  @override
+  Future<AppSelectionDto?> pickAppsNative(AppSelectionDto? initial) async {
+    lastPickInitial = initial;
+    return pickResult;
+  }
 }
 
 void main() {
@@ -181,6 +190,48 @@ void main() {
       expect(fake.lastIncludeSystemApps, true);
       expect(fake.lastIncludeIcons, false);
       expect(fake.lastIconSizePx, 128);
+    });
+  });
+
+  group('pickAppsNative', () {
+    test('returns null when the user cancelled', () async {
+      fake.pickResult = null;
+
+      expect(await platform.pickAppsNative(), isNull);
+    });
+
+    test('maps the chosen apps', () async {
+      fake.pickResult = AppSelectionDto(
+        encoded: 'ios:abc',
+        appCount: 2,
+        categoryCount: 1,
+      );
+
+      final selection = await platform.pickAppsNative();
+
+      expect(
+        selection,
+        const AppSelection(encoded: 'ios:abc', appCount: 2, categoryCount: 1),
+      );
+    });
+
+    test('sends the initial selection to the host', () async {
+      await platform.pickAppsNative(
+        initial: const AppSelection(
+          encoded: 'ios:xyz',
+          appCount: 3,
+          categoryCount: 0,
+        ),
+      );
+
+      expect(fake.lastPickInitial?.encoded, 'ios:xyz');
+      expect(fake.lastPickInitial?.appCount, 3);
+    });
+
+    test('sends nothing when there is no initial selection', () async {
+      await platform.pickAppsNative();
+
+      expect(fake.lastPickInitial, isNull);
     });
   });
 }

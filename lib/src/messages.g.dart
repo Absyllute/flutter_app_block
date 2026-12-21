@@ -206,6 +206,61 @@ class InstalledAppDto {
   }
 }
 
+/// An AppSelection in a form that can cross to native code.
+class AppSelectionDto {
+  AppSelectionDto({
+    required this.encoded,
+    required this.appCount,
+    required this.categoryCount,
+  });
+
+  String encoded;
+
+  int appCount;
+
+  int categoryCount;
+
+  List<Object?> _toList() {
+    return <Object?>[encoded, appCount, categoryCount];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AppSelectionDto decode(Object result) {
+    result as List<Object?>;
+    return AppSelectionDto(
+      encoded: result[0]! as String,
+      appCount: result[1]! as int,
+      categoryCount: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AppSelectionDto || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(encoded, other.encoded) &&
+        _deepEquals(appCount, other.appCount) &&
+        _deepEquals(categoryCount, other.categoryCount);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AppSelectionDto(encoded: $encoded, appCount: $appCount, categoryCount: $categoryCount)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -225,6 +280,9 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is InstalledAppDto) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
+    } else if (value is AppSelectionDto) {
+      buffer.putUint8(133);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -243,6 +301,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return PermissionStateDto.decode(readValue(buffer)!);
       case 132:
         return InstalledAppDto.decode(readValue(buffer)!);
+      case 133:
+        return AppSelectionDto.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -348,5 +408,28 @@ class FlutterAppBlockPluginApi {
       isNullValid: false,
     );
     return (pigeonVar_replyValue! as List<Object?>).cast<InstalledAppDto?>();
+  }
+
+  /// iOS: shows Apple's app picker and returns what the user chose
+  /// (null if they cancelled). [initial] is what starts out ticked.
+  /// Android never calls this, it uses a Flutter picker instead.
+  Future<AppSelectionDto?> pickAppsNative(AppSelectionDto? initial) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.pickAppsNative$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[initial],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as AppSelectionDto?;
   }
 }

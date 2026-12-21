@@ -1,12 +1,18 @@
 export 'src/models/app_selection.dart';
+export 'src/models/installed_app.dart';
 export 'src/models/permission_state.dart';
 export 'src/models/shield_config.dart';
-export 'src/models/installed_app.dart';
 export 'src/widgets/app_picker_sheet.dart';
 
-import 'package:flutter_app_block/flutter_app_block.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
+import 'package:material_ui/material_ui.dart' show BuildContext;
 
 import 'flutter_app_block_platform_interface.dart';
+import 'src/models/app_selection.dart';
+import 'src/models/installed_app.dart';
+import 'src/models/permission_state.dart';
+import 'src/widgets/app_picker_sheet.dart';
 
 /// The single entry point for the plugin.
 ///
@@ -68,6 +74,42 @@ class AppBlocker {
       showSystemApps: showSystemApps,
       includeIcons: includeIcons,
       iconSize: iconSize,
+    );
+  }
+
+  /// Lets the user choose apps. The same call works on both platforms:
+  ///
+  /// * **Android:** opens [AppPickerSheet], a Flutter bottom sheet. Use
+  ///   [showSystemApps] and [labels] to adjust it.
+  /// * **iOS:** opens Apple's own picker. Apple decides how it looks, and
+  ///   [showSystemApps] and [labels] are ignored.
+  ///
+  /// Returns the choice, or `null` if the user cancelled. Pass [initialSelection]
+  /// to start with some apps already ticked.
+  ///
+  /// Want a fully custom picker on Android? Build it from [getInstalledApps]
+  /// and create the result with [AppSelection.fromPackageNames].
+  Future<AppSelection?> openAppPicker(
+    BuildContext context, {
+    AppSelection? initialSelection,
+    bool showSystemApps = false,
+    AppPickerLabels labels = const AppPickerLabels(),
+  }) async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return FlutterAppBlockPlatform.instance.pickAppsNative(
+        initial: initialSelection,
+      );
+    }
+
+    final apps = await getInstalledApps(showSystemApps: showSystemApps);
+    // The screen may have closed while we were loading the apps.
+    if (!context.mounted) return null;
+
+    return AppPickerSheet.show(
+      context,
+      apps: apps,
+      initialSelection: initialSelection,
+      labels: labels,
     );
   }
 }

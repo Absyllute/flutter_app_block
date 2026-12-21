@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_app_block/src/models/installed_app.dart';
+import 'package:flutter_app_block/flutter_app_block.dart';
 
 import 'flutter_app_block_platform_interface.dart';
 import 'src/messages.g.dart';
-import 'src/models/permission_state.dart';
 
 /// An implementation of [FlutterAppBlockPlatform] that uses Pigeon, for
 /// non-web platforms.
@@ -52,6 +51,27 @@ class PigeonFlutterAppBlock extends FlutterAppBlockPlatform {
           ),
         )
         .toList();
+  }
+
+  @override
+  Future<AppSelection?> pickAppsNative({AppSelection? initial}) async {
+    final result = await _hostApi.pickAppsNative(
+      initial == null
+          ? null
+          : AppSelectionDto(
+              encoded: initial.encoded,
+              appCount: initial.appCount,
+              categoryCount: initial.categoryCount,
+            ),
+    );
+
+    if (result == null) return null; // the user cancelled
+
+    return AppSelection(
+      encoded: result.encoded,
+      appCount: result.appCount,
+      categoryCount: result.categoryCount,
+    );
   }
 }
 

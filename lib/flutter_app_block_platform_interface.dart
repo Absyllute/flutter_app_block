@@ -3,6 +3,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'flutter_app_block_pigeon.dart';
 import 'src/models/permission_state.dart';
+import 'src/models/app_selection.dart';
 
 abstract class FlutterAppBlockPlatform extends PlatformInterface {
   /// Constructs a FlutterAppBlockPlatform.
@@ -43,5 +44,10 @@ abstract class FlutterAppBlockPlatform extends PlatformInterface {
     required int iconSize,
   }) {
     throw UnimplementedError('getInstalledApps() has not been implemented.');
+  }
+
+  /// iOS: shows Apple's picker. Returns null if the user cancelled.
+  Future<AppSelection?> pickAppsNative({AppSelection? initial}) {
+    throw UnimplementedError('pickAppsNative() has not been implemented.');
   }
 }

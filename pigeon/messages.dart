@@ -34,6 +34,19 @@ class InstalledAppDto {
   Uint8List? icon;
 }
 
+/// An AppSelection in a form that can cross to native code.
+class AppSelectionDto {
+  AppSelectionDto({
+    required this.encoded,
+    required this.appCount,
+    required this.categoryCount,
+  });
+
+  String encoded;
+  int appCount;
+  int categoryCount;
+}
+
 @ConfigurePigeon(
   PigeonOptions(
     dartPackageName: 'flutter_app_block',
@@ -67,4 +80,10 @@ abstract class FlutterAppBlockPluginApi {
     bool includeIcons,
     int iconSizePx,
   );
+
+  /// iOS: shows Apple's app picker and returns what the user chose
+  /// (null if they cancelled). [initial] is what starts out ticked.
+  /// Android never calls this, it uses a Flutter picker instead.
+  @async
+  AppSelectionDto? pickAppsNative(AppSelectionDto? initial);
 }

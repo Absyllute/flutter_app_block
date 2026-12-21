@@ -5,9 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 /// A fake platform that returns fixed answers, so we can test without a phone.
-class MockFlutterAppBlockPlatform
-    with MockPlatformInterfaceMixin
-    implements FlutterAppBlockPlatform {
+class MockFlutterAppBlockPlatform extends FlutterAppBlockPlatform
+    with MockPlatformInterfaceMixin {
   @override
   Future<String?> getPlatformVersion() => Future.value('42');
 

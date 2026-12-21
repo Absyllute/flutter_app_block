@@ -29,10 +29,15 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
     return try checkPermission()
   }
 
-    // iOS can't see which apps are installed, so this always returns nothing.
-    public func getInstalledApps(includeSystemApps: Bool, includeIcons: Bool, iconSizePx: Int64) async throws -> [InstalledAppDto?] {
-      return []
-    }
+  // iOS can't see which apps are installed, so this always returns nothing.
+  public func getInstalledApps(includeSystemApps: Bool, includeIcons: Bool, iconSizePx: Int64) async throws -> [InstalledAppDto?] {
+    return []
+  }
+
+  // TODO: Apple's FamilyActivityPicker comes in a later iOS commit.
+  public func pickAppsNative(initial: AppSelectionDto?) async throws -> AppSelectionDto? {
+    throw PickerNotReadyError()
+  }
 
   /// Turns Apple's status into the data our Dart side understands.
   private func permissionState(for status: AuthorizationStatus) -> PermissionStateDto {
@@ -48,4 +53,8 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
       return PermissionStateDto(status: .denied, missing: [.familyControls])
     }
   }
+}
+
+struct PickerNotReadyError: Error, LocalizedError {
+  var errorDescription: String? { "The iOS app picker is not implemented yet." }
 }

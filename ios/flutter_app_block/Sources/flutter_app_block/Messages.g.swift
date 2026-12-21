@@ -287,6 +287,53 @@ struct InstalledAppDto: Hashable, CustomStringConvertible {
   }
 }
 
+/// An AppSelection in a form that can cross to native code.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct AppSelectionDto: Hashable, CustomStringConvertible {
+  var encoded: String
+  var appCount: Int64
+  var categoryCount: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> AppSelectionDto? {
+    let encoded = pigeonVar_list[0] as! String
+    let appCount = pigeonVar_list[1] as! Int64
+    let categoryCount = pigeonVar_list[2] as! Int64
+
+    return AppSelectionDto(
+      encoded: encoded,
+      appCount: appCount,
+      categoryCount: categoryCount
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      encoded,
+      appCount,
+      categoryCount,
+    ]
+  }
+  static func == (lhs: AppSelectionDto, rhs: AppSelectionDto) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.encoded, rhs.encoded) && MessagesPigeonInternal.deepEquals(lhs.appCount, rhs.appCount) && MessagesPigeonInternal.deepEquals(lhs.categoryCount, rhs.categoryCount)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("AppSelectionDto")
+    MessagesPigeonInternal.deepHash(value: encoded, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: appCount, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: categoryCount, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "AppSelectionDto(encoded: \(String(describing: encoded)), appCount: \(String(describing: appCount)), categoryCount: \(String(describing: categoryCount)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -306,6 +353,8 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       return PermissionStateDto.fromList(self.readValue() as! [Any?])
     case 132:
       return InstalledAppDto.fromList(self.readValue() as! [Any?])
+    case 133:
+      return AppSelectionDto.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -325,6 +374,9 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? InstalledAppDto {
       super.writeByte(132)
+      super.writeValue(value.toList())
+    } else if let value = value as? AppSelectionDto {
+      super.writeByte(133)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -359,6 +411,10 @@ protocol FlutterAppBlockPluginApi {
   /// Android only. Lists the apps that have a launcher icon.
   /// iOS returns an empty list because it doesn't let apps see what's installed.
   func getInstalledApps(includeSystemApps: Bool, includeIcons: Bool, iconSizePx: Int64) async throws -> [InstalledAppDto?]
+  /// iOS: shows Apple's app picker and returns what the user chose
+  /// (null if they cancelled). [initial] is what starts out ticked.
+  /// Android never calls this, it uses a Flutter picker instead.
+  func pickAppsNative(initial: AppSelectionDto?) async throws -> AppSelectionDto?
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -432,6 +488,26 @@ class FlutterAppBlockPluginApiSetup {
       }
     } else {
       getInstalledAppsChannel.setMessageHandler(nil)
+    }
+    /// iOS: shows Apple's app picker and returns what the user chose
+    /// (null if they cancelled). [initial] is what starts out ticked.
+    /// Android never calls this, it uses a Flutter picker instead.
+    let pickAppsNativeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.pickAppsNative\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      pickAppsNativeChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let initialArg: AppSelectionDto? = nilOrValue(args[0])
+        Task { @MainActor in
+          do {
+            let result = try await api.pickAppsNative(initial: initialArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      pickAppsNativeChannel.setMessageHandler(nil)
     }
   }
 }
