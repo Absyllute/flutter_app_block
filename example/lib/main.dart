@@ -111,13 +111,18 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _pick() async {
-    final selection = await AppPickerSheet.show(
-      context,
-      apps: _apps,
-      initialSelection: _selection,
-    );
-    if (selection == null || !mounted) return; // cancelled
-    setState(() => _selection = selection);
+    try {
+      final selection = await AppBlocker.instance.openAppPicker(
+        context,
+        initialSelection: _selection,
+        showSystemApps: _showSystemApps,
+      );
+      if (selection == null || !mounted) return; // cancelled
+      setState(() => _selection = selection);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 
   @override
@@ -158,7 +163,7 @@ class _HomePageState extends State<HomePage> {
                   _SelectionCard(
                     selection: _selection,
                     apps: _apps,
-                    onPick: _apps.isEmpty ? null : _pick,
+                    onPick: _pick,
                   ),
                   const SizedBox(height: 24),
                   Row(
