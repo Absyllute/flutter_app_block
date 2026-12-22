@@ -2,7 +2,9 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app_picker_controller.dart';
 import '../models/app_selection.dart';
+import 'app_picker_host.dart';
 import '../models/installed_app.dart';
 
 String _defaultSelectedCount(int count) => '$count selected';
@@ -104,34 +106,39 @@ class AppPickerSheet extends StatefulWidget {
 }
 
 class _AppPickerSheetState extends State<AppPickerSheet> {
-  // Package names that are ticked. Kept separate from the search, so ticks
-  // stay when the list is filtered.
-  late final Set<String> _selected;
-  final _searchController = TextEditingController();
-  String _query = '';
+  @override
+  Widget build(BuildContext context) {
+    return AppPickerHost(
+      apps: widget.apps,
+      appsFuture: widget.appsFuture,
+      initialSelection: widget.initialSelection,
+      labels: widget.labels,
+      builder: (context, picker) => AppPickerContent(picker: picker),
+    );
+  }
+}
 
-  // The apps on screen. null while we have nothing to show yet.
-  List<InstalledApp>? _apps;
-  bool _failed = false;
+/// The default picker layout: title, search, list and buttons.
+class AppPickerContent extends StatefulWidget {
+  const AppPickerContent({
+    super.key,
+    required this.picker,
+    this.showTitle = true,
+    this.itemBuilder,
+  });
+
+  final AppPickerController picker;
+  final bool showTitle;
+  final Widget Function(BuildContext context, InstalledApp app)? itemBuilder;
 
   @override
-  void initState() {
-    super.initState();
-    _selected = {...?widget.initialSelection?.packageNames};
-    _apps = widget.apps;
-    final future = widget.appsFuture;
-    if (future != null) _waitFor(future);
-  }
+  State<AppPickerContent> createState() => _AppPickerContentState();
+}
 
-  Future<void> _waitFor(Future<List<InstalledApp>> future) async {
-    try {
-      final apps = await future;
-      // The sheet may have been closed while we were waiting.
-      if (mounted) setState(() => _apps = apps);
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    }
-  }
+class _AppPickerContentState extends State<AppPickerContent> {
+  late final _searchController = TextEditingController(
+    text: widget.picker.query,
+  );
 
   @override
   void dispose() {
@@ -139,38 +146,18 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
     super.dispose();
   }
 
-  List<InstalledApp> get _visibleApps {
-    final apps = _apps ?? const <InstalledApp>[];
-    final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return apps;
-    return apps.where((app) => app.name.toLowerCase().contains(query)).toList();
-  }
-
-  void _toggle(String packageName, bool? checked) {
-    setState(() {
-      if (checked ?? false) {
-        _selected.add(packageName);
-      } else {
-        _selected.remove(packageName);
-      }
-    });
-  }
-
   void _clearSearch() {
     _searchController.clear();
-    setState(() => _query = '');
-  }
-
-  void _finish() {
-    Navigator.of(context).pop(AppSelection.fromPackageNames(_selected));
+    widget.picker.search('');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final labels = widget.labels;
-    final visible = _visibleApps;
+    final picker = widget.picker;
+    final labels = picker.labels;
+    final visible = picker.apps;
 
     return Column(
       children: [
@@ -182,10 +169,12 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(labels.title, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 2),
+                if (widget.showTitle) ...[
+                  Text(labels.title, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 2),
+                ],
                 Text(
-                  labels.selectedCount(_selected.length),
+                  labels.selectedCount(picker.selectedCount),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -201,11 +190,11 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
           child: TextField(
             controller: _searchController,
             textInputAction: TextInputAction.search,
-            onChanged: (value) => setState(() => _query = value),
+            onChanged: picker.search,
             decoration: InputDecoration(
               hintText: labels.searchHint,
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: _query.isEmpty
+              suffixIcon: picker.query.isEmpty
                   ? null
                   : IconButton(
                       icon: const Icon(Icons.close),
@@ -228,9 +217,9 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
 
         // The apps.
         Expanded(
-          child: _apps == null
+          child: picker.isLoading || picker.hasError
               // Nothing to show yet: a spinner, or an error message.
-              ? (_failed
+              ? (picker.hasError
                     ? _EmptyState(
                         icon: Icons.error_outline,
                         text: labels.loadFailed,
@@ -246,13 +235,14 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
                   itemCount: visible.length,
                   itemBuilder: (context, index) {
                     final app = visible[index];
-                    final ticked = _selected.contains(app.packageName);
+                    final custom = widget.itemBuilder;
+                    if (custom != null) return custom(context, app);
+                    final ticked = picker.isSelected(app);
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: CheckboxListTile(
                         value: ticked,
-                        onChanged: (checked) =>
-                            _toggle(app.packageName, checked),
+                        onChanged: (_) => picker.toggle(app),
                         controlAffinity: ListTileControlAffinity.trailing,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -284,14 +274,14 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: picker.cancel,
                     child: Text(labels.cancel),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
-                    onPressed: _finish,
+                    onPressed: picker.done,
                     child: Text(labels.done),
                   ),
                 ),
@@ -345,7 +335,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.search_off, size: 48, color: color),
+          Icon(icon, size: 48, color: color),
           const SizedBox(height: 12),
           Text(text, style: theme.textTheme.bodyLarge?.copyWith(color: color)),
         ],
