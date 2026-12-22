@@ -432,4 +432,63 @@ class FlutterAppBlockPluginApi {
     );
     return pigeonVar_replyValue as AppSelectionDto?;
   }
+
+  /// Adds apps to the blocked list. A null duration means until unblocked.
+  Future<void> block(AppSelectionDto selection, int? durationMillis) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.block$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[selection, durationMillis],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Removes apps from the blocked list. A null selection removes all.
+  Future<void> unblock(AppSelectionDto? selection) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.unblock$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[selection],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// True if at least one app is blocked right now.
+  Future<bool> isBlocking() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.isBlocking$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
 }

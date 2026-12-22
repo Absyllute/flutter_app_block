@@ -14,6 +14,21 @@ class PigeonFlutterAppBlock extends FlutterAppBlockPlatform {
   final FlutterAppBlockPluginApi _hostApi;
 
   @override
+  Future<void> block(AppSelection selection, {Duration? duration}) {
+    return _hostApi.block(_toSelectionDto(selection), duration?.inMilliseconds);
+  }
+
+  @override
+  Future<void> unblock({AppSelection? selection}) {
+    return _hostApi.unblock(
+      selection == null ? null : _toSelectionDto(selection),
+    );
+  }
+
+  @override
+  Future<bool> isBlocking() => _hostApi.isBlocking();
+
+  @override
   Future<String?> getPlatformVersion() async {
     return _hostApi.getPlatformVersion();
   }
@@ -97,5 +112,14 @@ PermissionState _toPermissionState(PermissionStateDto dto) {
           },
         )
         .toList(),
+  );
+}
+
+/// Turns a public [AppSelection] into the form that crosses to native code.
+AppSelectionDto _toSelectionDto(AppSelection selection) {
+  return AppSelectionDto(
+    encoded: selection.encoded,
+    appCount: selection.appCount,
+    categoryCount: selection.categoryCount,
   );
 }

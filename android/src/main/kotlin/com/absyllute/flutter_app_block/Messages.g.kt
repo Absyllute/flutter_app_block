@@ -446,6 +446,12 @@ interface FlutterAppBlockPluginApi {
    * Android never calls this, it uses a Flutter picker instead.
    */
   suspend fun pickAppsNative(initial: AppSelectionDto?): AppSelectionDto?
+  /** Adds apps to the blocked list. A null duration means until unblocked. */
+  fun block(selection: AppSelectionDto, durationMillis: Long?)
+  /** Removes apps from the blocked list. A null selection removes all. */
+  fun unblock(selection: AppSelectionDto?)
+  /** True if at least one app is blocked right now. */
+  fun isBlocking(): Boolean
 
   companion object {
     /** The codec used by FlutterAppBlockPluginApi. */
@@ -538,6 +544,58 @@ interface FlutterAppBlockPluginApi {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.block$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val selectionArg = args[0] as AppSelectionDto
+            val durationMillisArg = args[1] as Long?
+            val wrapped: List<Any?> = try {
+              api.block(selectionArg, durationMillisArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.unblock$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val selectionArg = args[0] as AppSelectionDto?
+            val wrapped: List<Any?> = try {
+              api.unblock(selectionArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.isBlocking$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.isBlocking())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

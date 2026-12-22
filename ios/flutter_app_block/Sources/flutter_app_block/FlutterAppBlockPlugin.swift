@@ -39,6 +39,19 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
     throw PickerNotReadyError()
   }
 
+    // TODO: real blocking comes in a later iOS commit.
+    public func block(selection: AppSelectionDto, durationMillis: Int64?) throws {
+      throw BlockingNotReadyError()
+    }
+
+    public func unblock(selection: AppSelectionDto?) throws {
+      throw BlockingNotReadyError()
+    }
+
+    public func isBlocking() throws -> Bool {
+      return false
+    }
+
   /// Turns Apple's status into the data our Dart side understands.
   private func permissionState(for status: AuthorizationStatus) -> PermissionStateDto {
     switch status {
@@ -57,4 +70,8 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
 
 struct PickerNotReadyError: Error, LocalizedError {
   var errorDescription: String? { "The iOS app picker is not implemented yet." }
+}
+
+struct BlockingNotReadyError: Error, LocalizedError {
+  var errorDescription: String? { "iOS blocking is not implemented yet." }
 }

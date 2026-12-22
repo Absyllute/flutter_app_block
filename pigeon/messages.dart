@@ -86,4 +86,13 @@ abstract class FlutterAppBlockPluginApi {
   /// Android never calls this, it uses a Flutter picker instead.
   @async
   AppSelectionDto? pickAppsNative(AppSelectionDto? initial);
+
+  /// Adds apps to the blocked list. A null duration means until unblocked.
+  void block(AppSelectionDto selection, int? durationMillis);
+
+  /// Removes apps from the blocked list. A null selection removes all.
+  void unblock(AppSelectionDto? selection);
+
+  /// True if at least one app is blocked right now.
+  bool isBlocking();
 }

@@ -56,6 +56,42 @@ class AppBlocker {
     return FlutterAppBlockPlatform.instance.requestPermission();
   }
 
+  /// Blocks the apps in [selection], on top of any already blocked.
+  ///
+  /// Leave [duration] out to block until [unblock] is called.
+  ///
+  /// Note: this only saves the list for now. Enforcement comes next.
+  Future<void> block(AppSelection selection, {Duration? duration}) async {
+    if (duration != null && duration.inMilliseconds <= 0) {
+      throw ArgumentError.value(duration, 'duration', 'Must be above zero.');
+    }
+    if (selection.isEmpty) return;
+    _checkSelection(selection);
+    await FlutterAppBlockPlatform.instance.block(selection, duration: duration);
+  }
+
+  /// Unblocks the apps in [selection], or every app if you leave it out.
+  Future<void> unblock({AppSelection? selection}) async {
+    if (selection != null) {
+      if (selection.isEmpty) return;
+      _checkSelection(selection);
+    }
+    await FlutterAppBlockPlatform.instance.unblock(selection: selection);
+  }
+
+  /// True if at least one app is blocked right now.
+  Future<bool> isBlocking() {
+    return FlutterAppBlockPlatform.instance.isBlocking();
+  }
+
+  // An iOS selection has no package names, so Android can't use it.
+  void _checkSelection(AppSelection selection) {
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        selection.packageNames.isEmpty) {
+      throw ArgumentError.value(selection, 'selection', 'Not from Android.');
+    }
+  }
+
   /// Loads the app list ahead of time, so the picker opens without waiting.
   ///
   /// Pass a [context] (after the first frame) to also prepare the icons for

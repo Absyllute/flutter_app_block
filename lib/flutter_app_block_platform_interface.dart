@@ -50,4 +50,16 @@ abstract class FlutterAppBlockPlatform extends PlatformInterface {
   Future<AppSelection?> pickAppsNative({AppSelection? initial}) {
     throw UnimplementedError('pickAppsNative() has not been implemented.');
   }
+
+  Future<void> block(AppSelection selection, {Duration? duration}) {
+    throw UnimplementedError('block() has not been implemented.');
+  }
+
+  Future<void> unblock({AppSelection? selection}) {
+    throw UnimplementedError('unblock() has not been implemented.');
+  }
+
+  Future<bool> isBlocking() {
+    throw UnimplementedError('isBlocking() has not been implemented.');
+  }
 }

@@ -415,6 +415,12 @@ protocol FlutterAppBlockPluginApi {
   /// (null if they cancelled). [initial] is what starts out ticked.
   /// Android never calls this, it uses a Flutter picker instead.
   func pickAppsNative(initial: AppSelectionDto?) async throws -> AppSelectionDto?
+  /// Adds apps to the blocked list. A null duration means until unblocked.
+  func block(selection: AppSelectionDto, durationMillis: Int64?) throws
+  /// Removes apps from the blocked list. A null selection removes all.
+  func unblock(selection: AppSelectionDto?) throws
+  /// True if at least one app is blocked right now.
+  func isBlocking() throws -> Bool
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -508,6 +514,53 @@ class FlutterAppBlockPluginApiSetup {
       }
     } else {
       pickAppsNativeChannel.setMessageHandler(nil)
+    }
+    /// Adds apps to the blocked list. A null duration means until unblocked.
+    let blockChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.block\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      blockChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let selectionArg = args[0] as! AppSelectionDto
+        let durationMillisArg: Int64? = nilOrValue(args[1])
+        do {
+          try api.block(selection: selectionArg, durationMillis: durationMillisArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      blockChannel.setMessageHandler(nil)
+    }
+    /// Removes apps from the blocked list. A null selection removes all.
+    let unblockChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.unblock\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      unblockChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let selectionArg: AppSelectionDto? = nilOrValue(args[0])
+        do {
+          try api.unblock(selection: selectionArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      unblockChannel.setMessageHandler(nil)
+    }
+    /// True if at least one app is blocked right now.
+    let isBlockingChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.isBlocking\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      isBlockingChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.isBlocking()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      isBlockingChannel.setMessageHandler(nil)
     }
   }
 }
