@@ -3,7 +3,14 @@ import 'dart:typed_data';
 import 'package:flutter_app_block/flutter_app_block.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const ExampleApp());
+import 'custom_blocker.dart';
+
+void main() {
+  // Needed because we talk to the plugin before runApp.
+  WidgetsFlutterBinding.ensureInitialized();
+  AppBlocker.instance.setBlockerScreen(blockerMain);
+  runApp(const ExampleApp());
+}
 
 class ExampleApp extends StatelessWidget {
   const ExampleApp({super.key});
