@@ -6,6 +6,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterTextureView
@@ -27,12 +29,17 @@ internal class BlockOverlay(private val service: AccessibilityService) {
     private var engineHandle = 0L
 
     private var showing = false
+
+    // Backup for "Close app": Android doesn't always tell us that home opened.
+    private val handler = Handler(Looper.getMainLooper())
+    private val hideLater = Runnable { hide() }
     private var current: String? = null
 
     /** An app the user was let into, until they leave it. */
     var allowed: String? = null
 
     fun show(packageName: String) {
+        handler.removeCallbacks(hideLater) // a new block cancels the timer
         if (showing && current == packageName) return
         current = packageName
 
@@ -61,6 +68,7 @@ internal class BlockOverlay(private val service: AccessibilityService) {
     }
 
     fun hide() {
+        handler.removeCallbacks(hideLater)
         if (!showing) return
         channel?.invokeMethod("show", null)
         engine?.lifecycleChannel?.appIsPaused()
@@ -105,6 +113,8 @@ internal class BlockOverlay(private val service: AccessibilityService) {
                             "ready" -> result.success(if (showing) appInfo() else null)
                             "closeBlockedApp" -> {
                                 service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                                // Give home a moment to appear, then uncover.
+                                handler.postDelayed(hideLater, 800L)
                                 result.success(null)
                             }
                             "openBlocker" -> {
