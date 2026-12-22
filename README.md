@@ -4,10 +4,10 @@ Block distracting apps with one `AppBlocker` API. On Android, the block screen i
 
 ## Platform support
 
-| | Android | iOS |
-|---|---|---|
-| Permission check and request | Yes | Yes (untested) |
-| App picker and blocking | Yes | Not yet |
+|                              | Android | iOS            |
+|------------------------------|---------|----------------|
+| Permission check and request | Yes     | Yes (untested) |
+| App picker and blocking      | Yes     | Not yet        |
 
 Android 7.0+ (API 24). iOS 16.0+. On iOS, `block`, `unblock` and `openAppPicker` currently throw, so check the platform before calling them. iOS code is untested.
 
