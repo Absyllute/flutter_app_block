@@ -55,6 +55,12 @@ class _HomePageState extends State<HomePage> {
     _loadPlatform();
     _check();
     _loadApps();
+
+    // After the first frame, load the shared app list and decode its icons,
+    // so the first tap on "Choose apps" is smooth.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppBlocker.instance.preloadInstalledApps(context: context);
+    });
   }
 
   Future<void> _loadPlatform() async {
