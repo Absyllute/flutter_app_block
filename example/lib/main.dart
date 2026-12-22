@@ -110,12 +110,13 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _pick() async {
+  Future<void> _pick([AppPickerStyle style = AppPickerStyle.sheet]) async {
     try {
       final selection = await AppBlocker.instance.openAppPicker(
         context,
         initialSelection: _selection,
         showSystemApps: _showSystemApps,
+        style: style,
       );
       if (selection == null || !mounted) return; // cancelled
       setState(() => _selection = selection);
@@ -188,6 +189,10 @@ class _HomePageState extends State<HomePage> {
                             _runBlocking(AppBlocker.instance.unblock),
                         icon: const Icon(Icons.lock_open),
                         label: const Text('Unblock all'),
+                      ),
+                      TextButton(
+                        onPressed: () => _pick(AppPickerStyle.screen),
+                        child: const Text('Pick on full screen'),
                       ),
                     ],
                   ),
