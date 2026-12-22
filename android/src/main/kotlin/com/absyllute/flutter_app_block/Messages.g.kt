@@ -448,6 +448,8 @@ interface FlutterAppBlockPluginApi {
   fun block(selection: AppSelectionDto)
   /** Removes apps from the blocked list. A null selection removes all. */
   fun unblock(selection: AppSelectionDto?)
+  /** Android only. The package names of the blocked apps. */
+  fun getBlockedPackages(): List<String>
   /** True if at least one app is blocked right now. */
   fun isBlocking(): Boolean
   /** Android only. Remembers which Dart function draws the block screen. */
@@ -561,6 +563,21 @@ interface FlutterAppBlockPluginApi {
             val wrapped: List<Any?> = try {
               api.unblock(selectionArg)
               listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.getBlockedPackages$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.getBlockedPackages())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

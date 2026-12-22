@@ -9,12 +9,11 @@ class AppPickerController extends ChangeNotifier {
   AppPickerController({
     required this.onDone,
     required this.onCancel,
-    List<InstalledApp>? apps,
+    this._apps,
     Future<List<InstalledApp>>? appsFuture,
     AppSelection? initialSelection,
     this.labels = const AppPickerLabels(),
-  }) : _apps = apps,
-       _selected = {...?initialSelection?.packageNames} {
+  }) : _selected = {...?initialSelection?.packageNames} {
     if (appsFuture != null) _waitFor(appsFuture);
   }
 

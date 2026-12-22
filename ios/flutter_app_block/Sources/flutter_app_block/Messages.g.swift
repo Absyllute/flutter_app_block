@@ -417,6 +417,8 @@ protocol FlutterAppBlockPluginApi {
   func block(selection: AppSelectionDto) throws
   /// Removes apps from the blocked list. A null selection removes all.
   func unblock(selection: AppSelectionDto?) throws
+  /// Android only. The package names of the blocked apps.
+  func getBlockedPackages() throws -> [String]
   /// True if at least one app is blocked right now.
   func isBlocking() throws -> Bool
   /// Android only. Remembers which Dart function draws the block screen.
@@ -532,6 +534,20 @@ class FlutterAppBlockPluginApiSetup {
       }
     } else {
       unblockChannel.setMessageHandler(nil)
+    }
+    /// Android only. The package names of the blocked apps.
+    let getBlockedPackagesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.getBlockedPackages\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getBlockedPackagesChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.getBlockedPackages()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      getBlockedPackagesChannel.setMessageHandler(nil)
     }
     /// True if at least one app is blocked right now.
     let isBlockingChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.isBlocking\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)

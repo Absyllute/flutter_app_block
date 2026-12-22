@@ -90,6 +90,9 @@ abstract class FlutterAppBlockPluginApi {
   /// Removes apps from the blocked list. A null selection removes all.
   void unblock(AppSelectionDto? selection);
 
+  /// Android only. The package names of the blocked apps.
+  List<String> getBlockedPackages();
+
   /// True if at least one app is blocked right now.
   bool isBlocking();
 

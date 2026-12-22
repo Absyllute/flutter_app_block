@@ -4,8 +4,7 @@ export 'src/models/permission_state.dart';
 export 'src/models/shield_config.dart';
 export 'src/app_picker_controller.dart';
 export 'src/widgets/app_picker_scaffold.dart';
-export 'src/widgets/app_picker_host.dart'
-    show AppPickerBuilder, AppPickerStyle;
+export 'src/widgets/app_picker_host.dart' show AppPickerBuilder, AppPickerStyle;
 export 'src/widgets/app_picker_sheet.dart' hide AppPickerContent;
 export 'src/blocker_actions.dart';
 export 'src/models/blocked_app.dart';
@@ -107,6 +106,12 @@ class AppBlocker {
   /// Android only: unblocks these package names. An empty list does nothing.
   Future<void> unblockPackages(List<String> packageNames) {
     return unblock(selection: AppSelection.fromPackageNames(packageNames));
+  }
+
+  /// The package names of the blocked apps, sorted. Always empty on iOS.
+  Future<List<String>> getBlockedPackages() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return const [];
+    return FlutterAppBlockPlatform.instance.getBlockedPackages();
   }
 
   /// True if at least one app is blocked right now.

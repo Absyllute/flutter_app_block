@@ -55,6 +55,10 @@ abstract class FlutterAppBlockPlatform extends PlatformInterface {
     throw UnimplementedError('unblock() has not been implemented.');
   }
 
+  Future<List<String>> getBlockedPackages() {
+    throw UnimplementedError('getBlockedPackages() has not been implemented.');
+  }
+
   Future<bool> isBlocking() {
     throw UnimplementedError('isBlocking() has not been implemented.');
   }

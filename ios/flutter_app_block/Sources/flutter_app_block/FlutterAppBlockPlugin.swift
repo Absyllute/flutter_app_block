@@ -44,6 +44,10 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
       throw BlockingNotReadyError()
     }
 
+    public func getBlockedPackages() throws -> [String] {
+      return []
+    }
+
     public func isBlocking() throws -> Bool {
       return false
     }

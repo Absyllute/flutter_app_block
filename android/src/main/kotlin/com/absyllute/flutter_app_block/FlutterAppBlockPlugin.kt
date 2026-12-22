@@ -164,6 +164,11 @@ class FlutterAppBlockPlugin :
         }
     }
 
+    override fun getBlockedPackages(): List<String> {
+        val ctx = context ?: throw FlutterError("no-context", "Plugin is not attached.", null)
+        return BlockedStore(ctx).load().sorted()
+    }
+
     override fun isBlocking(): Boolean {
         val ctx = context ?: throw FlutterError("no-context", "Plugin is not attached.", null)
         return BlockedStore(ctx).load().isNotEmpty()
