@@ -16,6 +16,7 @@ class AppPickerLabels {
     this.done = 'Done',
     this.cancel = 'Cancel',
     this.noResults = 'No apps found',
+    this.loadFailed = 'Could not load apps',
   });
 
   final String title;
@@ -27,6 +28,7 @@ class AppPickerLabels {
   final String done;
   final String cancel;
   final String noResults;
+  final String loadFailed;
 }
 
 /// A ready-made app picker: a search box and a list of apps with checkboxes.
@@ -44,13 +46,17 @@ class AppPickerLabels {
 class AppPickerSheet extends StatefulWidget {
   const AppPickerSheet({
     super.key,
-    required this.apps,
+    this.apps,
+    this.appsFuture,
     this.initialSelection,
     this.labels = const AppPickerLabels(),
-  });
+  }) : assert(apps != null || appsFuture != null, 'Give apps or appsFuture.');
 
-  /// The apps to show, usually from `getInstalledApps()`.
-  final List<InstalledApp> apps;
+  /// Apps you already have. They show immediately.
+  final List<InstalledApp>? apps;
+
+  /// Apps that are still loading. They replace [apps] when they arrive.
+  final Future<List<InstalledApp>>? appsFuture;
 
   /// Apps that start out ticked.
   final AppSelection? initialSelection;
@@ -58,12 +64,18 @@ class AppPickerSheet extends StatefulWidget {
   final AppPickerLabels labels;
 
   /// Shows the picker in a bottom sheet and waits for the result.
+  /// Pass [apps], [appsFuture], or both.
   static Future<AppSelection?> show(
     BuildContext context, {
-    required List<InstalledApp> apps,
+    List<InstalledApp>? apps,
+    Future<List<InstalledApp>>? appsFuture,
     AppSelection? initialSelection,
     AppPickerLabels labels = const AppPickerLabels(),
   }) {
+    // If loading fails before the sheet is built, don't report it as an
+    // unhandled error. The sheet still receives it and shows a message.
+    appsFuture?.ignore();
+
     return showModalBottomSheet<AppSelection>(
       context: context,
       isScrollControlled: true,
@@ -78,6 +90,7 @@ class AppPickerSheet extends StatefulWidget {
           heightFactor: 0.9,
           child: AppPickerSheet(
             apps: apps,
+            appsFuture: appsFuture,
             initialSelection: initialSelection,
             labels: labels,
           ),
@@ -97,10 +110,27 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
   final _searchController = TextEditingController();
   String _query = '';
 
+  // The apps on screen. null while we have nothing to show yet.
+  List<InstalledApp>? _apps;
+  bool _failed = false;
+
   @override
   void initState() {
     super.initState();
     _selected = {...?widget.initialSelection?.packageNames};
+    _apps = widget.apps;
+    final future = widget.appsFuture;
+    if (future != null) _waitFor(future);
+  }
+
+  Future<void> _waitFor(Future<List<InstalledApp>> future) async {
+    try {
+      final apps = await future;
+      // The sheet may have been closed while we were waiting.
+      if (mounted) setState(() => _apps = apps);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   @override
@@ -110,11 +140,10 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
   }
 
   List<InstalledApp> get _visibleApps {
+    final apps = _apps ?? const <InstalledApp>[];
     final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return widget.apps;
-    return widget.apps
-        .where((app) => app.name.toLowerCase().contains(query))
-        .toList();
+    if (query.isEmpty) return apps;
+    return apps.where((app) => app.name.toLowerCase().contains(query)).toList();
   }
 
   void _toggle(String packageName, bool? checked) {
@@ -199,7 +228,15 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
 
         // The apps.
         Expanded(
-          child: visible.isEmpty
+          child: _apps == null
+              // Nothing to show yet: a spinner, or an error message.
+              ? (_failed
+                    ? _EmptyState(
+                        icon: Icons.error_outline,
+                        text: labels.loadFailed,
+                      )
+                    : const Center(child: CircularProgressIndicator()))
+              : visible.isEmpty
               ? _EmptyState(text: labels.noResults)
               : ListView.builder(
                   padding: const EdgeInsets.symmetric(
@@ -294,9 +331,10 @@ class _AppIcon extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.text});
+  const _EmptyState({required this.text, this.icon = Icons.search_off});
 
   final String text;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
