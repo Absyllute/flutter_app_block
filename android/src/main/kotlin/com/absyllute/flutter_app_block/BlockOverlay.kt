@@ -162,12 +162,19 @@ internal class BlockOverlay(private val service: AccessibilityService) {
     }
 
     private fun openBlocker() {
-        val intent = service.packageManager.getLaunchIntentForPackage(service.packageName)
+        val intent = service.packageManager.getLaunchIntentForPackage(service.packageName) ?: return
         // TASK_ON_HOME: "back" from our app goes home, not to the blocked app.
-        intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME)
-        // Don't hide here. The service hides the cover once our app is really open,
-        // so backing out early can't uncover the blocked app.
-        if (intent != null) service.startActivity(intent)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME)
+
+        // Leave the blocked app first, so backing out early can't get back into it.
+        service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+        handler.postDelayed(
+            {
+                hide()
+                service.startActivity(intent)
+            },
+            300L,
+        )
     }
 
     /** The name and icon of the blocked app, for the Flutter screen. */
