@@ -26,6 +26,10 @@ class PigeonFlutterAppBlock extends FlutterAppBlockPlatform {
   }
 
   @override
+  Future<void> setBlockerScreen(int callbackHandle) =>
+      _hostApi.setBlockerScreen(callbackHandle);
+
+  @override
   Future<bool> isBlocking() => _hostApi.isBlocking();
 
   @override

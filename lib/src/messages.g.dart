@@ -491,4 +491,24 @@ class FlutterAppBlockPluginApi {
     );
     return pigeonVar_replyValue! as bool;
   }
+
+  /// Android only. Remembers which Dart function draws the block screen.
+  Future<void> setBlockerScreen(int callbackHandle) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.setBlockerScreen$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[callbackHandle],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
 }

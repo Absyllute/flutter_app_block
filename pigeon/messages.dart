@@ -95,4 +95,7 @@ abstract class FlutterAppBlockPluginApi {
 
   /// True if at least one app is blocked right now.
   bool isBlocking();
+
+  /// Android only. Remembers which Dart function draws the block screen.
+  void setBlockerScreen(int callbackHandle);
 }

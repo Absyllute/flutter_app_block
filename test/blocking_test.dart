@@ -17,6 +17,9 @@ class _Fake extends FlutterAppBlockPlatform with MockPlatformInterfaceMixin {
   }
 
   @override
+  Future<void> setBlockerScreen(int callbackHandle) async {}
+
+  @override
   Future<bool> isBlocking() async => true;
 }
 
@@ -68,5 +71,9 @@ void main() {
 
   test('isBlocking returns the platform answer', () async {
     expect(await blocker.isBlocking(), isTrue);
+  });
+
+  test('a block screen must be a top-level function', () async {
+    await expectLater(blocker.setBlockerScreen(() {}), throwsArgumentError);
   });
 }

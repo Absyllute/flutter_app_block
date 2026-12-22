@@ -62,4 +62,8 @@ abstract class FlutterAppBlockPlatform extends PlatformInterface {
   Future<bool> isBlocking() {
     throw UnimplementedError('isBlocking() has not been implemented.');
   }
+
+  Future<void> setBlockerScreen(int callbackHandle) {
+    throw UnimplementedError('setBlockerScreen() has not been implemented.');
+  }
 }

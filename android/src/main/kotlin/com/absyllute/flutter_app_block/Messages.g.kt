@@ -452,6 +452,8 @@ interface FlutterAppBlockPluginApi {
   fun unblock(selection: AppSelectionDto?)
   /** True if at least one app is blocked right now. */
   fun isBlocking(): Boolean
+  /** Android only. Remembers which Dart function draws the block screen. */
+  fun setBlockerScreen(callbackHandle: Long)
 
   companion object {
     /** The codec used by FlutterAppBlockPluginApi. */
@@ -592,6 +594,24 @@ interface FlutterAppBlockPluginApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.isBlocking())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.setBlockerScreen$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val callbackHandleArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.setBlockerScreen(callbackHandleArg)
+              listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

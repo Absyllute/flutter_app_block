@@ -9,7 +9,6 @@ class ExampleApp extends StatelessWidget {
   const ExampleApp({super.key});
 
   static const _seed = Color(0xFF6750A4);
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -17,10 +16,12 @@ class ExampleApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       // Follows the phone's light / dark setting.
       themeMode: ThemeMode.system,
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: _seed)),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: ExampleApp._seed),
+      ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: _seed,
+          seedColor: ExampleApp._seed,
           brightness: Brightness.dark,
         ),
       ),
@@ -131,6 +132,20 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _runBlocking(Future<void> Function() action) async {
+    String message;
+    try {
+      await action();
+      final blocking = await AppBlocker.instance.isBlocking();
+      message = blocking ? 'Blocking is on' : 'Nothing is blocked';
+    } catch (e) {
+      message = '$e';
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -170,6 +185,28 @@ class _HomePageState extends State<HomePage> {
                     selection: _selection,
                     apps: _apps,
                     onPick: _pick,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _selection.isEmpty
+                            ? null
+                            : () => _runBlocking(
+                                () => AppBlocker.instance.block(_selection),
+                              ),
+                        icon: const Icon(Icons.block),
+                        label: const Text('Block selected'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            _runBlocking(AppBlocker.instance.unblock),
+                        icon: const Icon(Icons.lock_open),
+                        label: const Text('Unblock all'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 24),
                   Row(

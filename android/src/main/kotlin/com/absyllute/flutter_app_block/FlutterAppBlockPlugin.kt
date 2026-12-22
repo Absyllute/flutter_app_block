@@ -174,6 +174,14 @@ class FlutterAppBlockPlugin :
         return BlockedStore(ctx).load().isNotEmpty()
     }
 
+    override fun setBlockerScreen(callbackHandle: Long) {
+        val ctx = context ?: throw FlutterError("no-context", "Plugin is not attached.", null)
+        ctx.getSharedPreferences("flutter_app_block_screen", Context.MODE_PRIVATE)
+            .edit()
+            .putLong("handle", callbackHandle)
+            .apply()
+    }
+
     private fun resumeWaiting() {
         val continuation = waiting
         waiting = null

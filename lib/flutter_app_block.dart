@@ -3,6 +3,10 @@ export 'src/models/installed_app.dart';
 export 'src/models/permission_state.dart';
 export 'src/models/shield_config.dart';
 export 'src/widgets/app_picker_sheet.dart';
+export 'src/blocker_actions.dart';
+export 'src/models/blocked_app.dart';
+export 'src/widgets/blocker_scaffold.dart';
+export 'src/blocker_runner.dart' show BlockerBuilder, runBlockerScreen;
 
 import 'dart:async' show unawaited;
 
@@ -10,6 +14,10 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart'
     show BuildContext, MemoryImage, precacheImage;
+
+import 'dart:ui' show PluginUtilities;
+
+import 'src/blocker_runner.dart' show defaultBlockerScreen;
 
 import 'flutter_app_block_platform_interface.dart';
 import 'src/models/app_selection.dart';
@@ -56,6 +64,22 @@ class AppBlocker {
     return FlutterAppBlockPlatform.instance.requestPermission();
   }
 
+  bool _screenSet = false;
+
+  /// Android only: sets your own block screen. [entryPoint] must be a
+  /// top-level function marked `@pragma('vm:entry-point')`.
+  Future<void> setBlockerScreen(void Function() entryPoint) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final handle = PluginUtilities.getCallbackHandle(entryPoint);
+    if (handle == null) {
+      throw ArgumentError.value(entryPoint, 'entryPoint', 'Not top-level.');
+    }
+    _screenSet = true;
+    await FlutterAppBlockPlatform.instance.setBlockerScreen(
+      handle.toRawHandle(),
+    );
+  }
+
   /// Blocks the apps in [selection], on top of any already blocked.
   ///
   /// Leave [duration] out to block until [unblock] is called.
@@ -67,6 +91,7 @@ class AppBlocker {
     }
     if (selection.isEmpty) return;
     _checkSelection(selection);
+    if (!_screenSet) await setBlockerScreen(defaultBlockerScreen);
     await FlutterAppBlockPlatform.instance.block(selection, duration: duration);
   }
 

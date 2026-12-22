@@ -421,6 +421,8 @@ protocol FlutterAppBlockPluginApi {
   func unblock(selection: AppSelectionDto?) throws
   /// True if at least one app is blocked right now.
   func isBlocking() throws -> Bool
+  /// Android only. Remembers which Dart function draws the block screen.
+  func setBlockerScreen(callbackHandle: Int64) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -561,6 +563,22 @@ class FlutterAppBlockPluginApiSetup {
       }
     } else {
       isBlockingChannel.setMessageHandler(nil)
+    }
+    /// Android only. Remembers which Dart function draws the block screen.
+    let setBlockerScreenChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.setBlockerScreen\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setBlockerScreenChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let callbackHandleArg = args[0] as! Int64
+        do {
+          try api.setBlockerScreen(callbackHandle: callbackHandleArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setBlockerScreenChannel.setMessageHandler(nil)
     }
   }
 }

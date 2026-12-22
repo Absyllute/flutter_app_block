@@ -52,6 +52,9 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
       return false
     }
 
+  // iOS uses Apple's shield, so there is no Flutter screen to set.
+  public func setBlockerScreen(callbackHandle: Int64) throws {}
+
   /// Turns Apple's status into the data our Dart side understands.
   private func permissionState(for status: AuthorizationStatus) -> PermissionStateDto {
     switch status {
