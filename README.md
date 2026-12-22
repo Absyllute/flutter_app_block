@@ -165,7 +165,7 @@ final selection = await AppBlocker.instance.openAppPicker(
 
 `builder` is optional and works with both styles. `AppPickerScaffold` also takes `appBar`, `body`, `backgroundColor`, `bottomNavigationBar` and `floatingActionButton`. In a custom `body`, use `picker.apps`, `isLoading`, `hasError`, `selectedCount`, `search()`, `done()` and `cancel()`.
 
-Colors and fonts follow your `material_ui` theme.
+Colours and fonts follow your `material_ui` theme.
 
 ### Fully custom flow
 
@@ -273,12 +273,12 @@ void blockerMain() => runBlockerScreen(
 
 ### Actions
 
-| Action | What it does |
-|---|---|
-| `closeBlockedApp()` | Goes to the home screen |
-| `openBlocker()` | Opens your app |
-| `removeOverlay()` | Allows the app until the user leaves it |
-| `stopBlocking()` | Unblocks this app |
+| Action              | What it does                            |
+|---------------------|-----------------------------------------|
+| `closeBlockedApp()` | Goes to the home screen                 |
+| `openBlocker()`     | Opens your app                          |
+| `removeOverlay()`   | Allows the app until the user leaves it |
+| `stopBlocking()`    | Unblocks this app                       |
 
 `stopBlocking` changes the blocked list, so a selection you saved may no longer match it.
 
@@ -286,21 +286,21 @@ void blockerMain() => runBlockerScreen(
 
 All methods are on `AppBlocker.instance`.
 
-| Method | What it does | On iOS today |
-|---|---|---|
-| `checkPermission()` | Reads the permission state | Untested |
-| `requestPermission()` | Asks the user for permission | Untested |
-| `openAppPicker(context)` | Lets the user choose apps | Throws |
-| `getInstalledApps()` | Lists launchable apps | Returns an empty list |
-| `preloadInstalledApps()` | Loads the app list early | Does nothing useful |
-| `clearInstalledAppsCache()` | Forgets the cached list | Clears the cache |
-| `setBlockerScreen(entryPoint)` | Sets your block screen | Ignored |
-| `block(selection)` | Blocks more apps | Throws |
-| `unblock({selection})` | Unblocks some or all apps | Throws |
-| `blockPackages(names)` | Blocks by package name | Throws |
-| `unblockPackages(names)` | Unblocks by package name | Throws |
-| `getBlockedPackages()` | Lists blocked package names | Returns an empty list |
-| `isBlocking()` | Is anything blocked? | Returns `false` |
+| Method                         | What it does                 | On iOS today          |
+|--------------------------------|------------------------------|-----------------------|
+| `checkPermission()`            | Reads the permission state   | Untested              |
+| `requestPermission()`          | Asks the user for permission | Untested              |
+| `openAppPicker(context)`       | Lets the user choose apps    | Throws                |
+| `getInstalledApps()`           | Lists launchable apps        | Returns an empty list |
+| `preloadInstalledApps()`       | Loads the app list early     | Does nothing useful   |
+| `clearInstalledAppsCache()`    | Forgets the cached list      | Clears the cache      |
+| `setBlockerScreen(entryPoint)` | Sets your block screen       | Ignored               |
+| `block(selection)`             | Blocks more apps             | Throws                |
+| `unblock({selection})`         | Unblocks some or all apps    | Throws                |
+| `blockPackages(names)`         | Blocks by package name       | Throws                |
+| `unblockPackages(names)`       | Unblocks by package name     | Throws                |
+| `getBlockedPackages()`         | Lists blocked package names  | Returns an empty list |
+| `isBlocking()`                 | Is anything blocked?         | Returns `false`       |
 
 `ShieldConfig` is exported for future iOS support and has no effect yet.
 
@@ -333,4 +333,4 @@ Google Play reviews accessibility use closely. If you publish there, you must co
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENCE](LICENSE).
