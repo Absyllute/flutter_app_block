@@ -1,6 +1,6 @@
 name: flutter_app_block
-description: Block apps on Android and iOS with one AppBlocker API. Custom app picker, block screen and Screen Time support.
-version: 0.0.1
+description: "Block distracting apps on Android with your own Flutter block screen and app picker. iOS blocking is not available yet."
+version: 0.1.0
 repository: https://github.com/Absyllute/flutter_app_block
 issue_tracker: https://github.com/Absyllute/flutter_app_block/issues
 topics:
