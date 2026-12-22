@@ -15,10 +15,14 @@ class _FakePlatform extends FlutterAppBlockPlatform
   final apps = const [
     InstalledApp(name: 'Alpha', packageName: _alpha, isSystemApp: false),
     InstalledApp(name: 'Beta', packageName: _beta, isSystemApp: false),
+    InstalledApp(
+      name: 'Settings',
+      packageName: 'com.test.settings',
+      isSystemApp: true,
+    ),
   ];
 
   int loadCalls = 0;
-  bool? lastShowSystemApps;
 
   int nativeCalls = 0;
   AppSelection? nativeResult;
@@ -31,7 +35,6 @@ class _FakePlatform extends FlutterAppBlockPlatform
     required int iconSize,
   }) async {
     loadCalls++;
-    lastShowSystemApps = showSystemApps;
     return apps;
   }
 
@@ -101,6 +104,8 @@ void main() {
     original = FlutterAppBlockPlatform.instance;
     fake = _FakePlatform();
     FlutterAppBlockPlatform.instance = fake;
+    // Forget the list saved by the previous test.
+    AppBlocker.instance.clearInstalledAppsCache();
   });
 
   tearDown(() {
@@ -128,12 +133,12 @@ void main() {
 
     testWidgets('hides system apps unless asked', (tester) async {
       await _tapOpen(tester);
-      expect(fake.lastShowSystemApps, false);
+      expect(find.text('Settings'), findsNothing);
     });
 
     testWidgets('can include system apps', (tester) async {
       await _tapOpen(tester, showSystemApps: true);
-      expect(fake.lastShowSystemApps, true);
+      expect(find.text('Settings'), findsOneWidget);
     });
 
     testWidgets('Cancel returns null', (tester) async {

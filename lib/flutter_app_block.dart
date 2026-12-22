@@ -4,9 +4,12 @@ export 'src/models/permission_state.dart';
 export 'src/models/shield_config.dart';
 export 'src/widgets/app_picker_sheet.dart';
 
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
-import 'package:material_ui/material_ui.dart' show BuildContext;
+import 'package:flutter/widgets.dart'
+    show BuildContext, MemoryImage, precacheImage;
 
 import 'flutter_app_block_platform_interface.dart';
 import 'src/models/app_selection.dart';
@@ -25,6 +28,14 @@ class AppBlocker {
 
   /// The one shared instance.
   static final AppBlocker instance = AppBlocker._();
+
+  static const int _defaultIconSize = 96;
+
+  // Every app on the phone, system apps included. null until a load succeeds.
+  List<InstalledApp>? _loaded;
+
+  // The load that is running right now, so callers can share it.
+  Future<List<InstalledApp>>? _loading;
 
   /// Temporary method from the template. We'll delete it once we have real
   /// methods. It proves Dart can talk to Kotlin and Swift.
@@ -45,6 +56,29 @@ class AppBlocker {
     return FlutterAppBlockPlatform.instance.requestPermission();
   }
 
+  /// Loads the app list ahead of time, so the picker opens without waiting.
+  ///
+  /// Pass a [context] (after the first frame) to also prepare the icons for
+  /// drawing. Set [refresh] to load again, for example after the user installed
+  /// an app. It never throws: if it fails, the next call simply tries again.
+  Future<void> preloadInstalledApps({
+    BuildContext? context,
+    bool refresh = false,
+  }) async {
+    try {
+      final apps = await _loadAll(refresh: refresh);
+      if (context != null && context.mounted) _precacheIcons(apps, context);
+    } catch (_) {
+      // Preloading is only a head start, so a failure is fine here.
+    }
+  }
+
+  /// Forgets the saved app list, so the next call loads it again.
+  void clearInstalledAppsCache() {
+    _loaded = null;
+    _loading = null; // a load still running will not be saved
+  }
+
   /// Android only: lists the apps that have a launcher icon, sorted by name.
   /// Use it to build your own app picker.
   ///
@@ -53,15 +87,20 @@ class AppBlocker {
   ///   apps that were updated from the Play Store (YouTube, Chrome...) are
   ///   always listed.
   /// * [includeIcons]: load each app's icon as PNG bytes. Turn it off if you
-  ///   only need names, because icons make the call slower and the result bigger.
+  ///   only need names.
   /// * [iconSize]: icon width and height in pixels, from 16 to 512.
+  /// * [refresh]: load again instead of using the saved list.
+  ///
+  /// With the default icon settings the list is loaded once, saved, and cannot
+  /// be modified. Other icon settings always ask the phone and are not saved.
   ///
   /// Your own app is never in the list. On iOS this returns an empty list,
   /// because iOS doesn't let apps see what is installed.
   Future<List<InstalledApp>> getInstalledApps({
     bool showSystemApps = false,
     bool includeIcons = true,
-    int iconSize = 96,
+    int iconSize = _defaultIconSize,
+    bool refresh = false,
   }) async {
     if (iconSize < 16 || iconSize > 512) {
       throw ArgumentError.value(
@@ -70,11 +109,15 @@ class AppBlocker {
         'Must be from 16 to 512.',
       );
     }
-    return FlutterAppBlockPlatform.instance.getInstalledApps(
-      showSystemApps: showSystemApps,
-      includeIcons: includeIcons,
-      iconSize: iconSize,
-    );
+    if (!includeIcons || iconSize != _defaultIconSize) {
+      return FlutterAppBlockPlatform.instance.getInstalledApps(
+        showSystemApps: showSystemApps,
+        includeIcons: includeIcons,
+        iconSize: iconSize,
+      );
+    }
+    final all = await _loadAll(refresh: refresh);
+    return _filter(all, showSystemApps);
   }
 
   /// Lets the user choose apps. The same call works on both platforms:
@@ -94,22 +137,69 @@ class AppBlocker {
     AppSelection? initialSelection,
     bool showSystemApps = false,
     AppPickerLabels labels = const AppPickerLabels(),
-  }) async {
+  }) {
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return FlutterAppBlockPlatform.instance.pickAppsNative(
         initial: initialSelection,
       );
     }
 
-    final apps = await getInstalledApps(showSystemApps: showSystemApps);
-    // The screen may have closed while we were loading the apps.
-    if (!context.mounted) return null;
-
+    // Open the sheet straight away. A saved list shows at once. Without one,
+    // the sheet shows a spinner until the list arrives.
+    final saved = _loaded;
     return AppPickerSheet.show(
       context,
-      apps: apps,
+      apps: saved == null ? null : _filter(saved, showSystemApps),
+      appsFuture: saved == null
+          ? getInstalledApps(showSystemApps: showSystemApps)
+          : null,
       initialSelection: initialSelection,
       labels: labels,
     );
+  }
+
+  /// Returns the saved list, joins a running load, or starts a new one.
+  Future<List<InstalledApp>> _loadAll({bool refresh = false}) async {
+    if (!refresh) {
+      final saved = _loaded;
+      if (saved != null) return saved;
+      final running = _loading;
+      if (running != null) return running;
+    }
+
+    final future = _fetchAll();
+    _loading = future;
+    try {
+      final apps = await future;
+      // Save only if no newer load or clear happened meanwhile. Empty lists
+      // (iOS, or something went wrong) are not saved.
+      if (identical(_loading, future) && apps.isNotEmpty) _loaded = apps;
+      return apps;
+    } finally {
+      if (identical(_loading, future)) _loading = null;
+    }
+  }
+
+  Future<List<InstalledApp>> _fetchAll() async {
+    final apps = await FlutterAppBlockPlatform.instance.getInstalledApps(
+      showSystemApps: true, // we filter in Dart, so one list serves both cases
+      includeIcons: true,
+      iconSize: _defaultIconSize,
+    );
+    return List.unmodifiable(apps);
+  }
+
+  List<InstalledApp> _filter(List<InstalledApp> all, bool showSystemApps) {
+    if (showSystemApps) return all;
+    return List.unmodifiable(all.where((app) => !app.isSystemApp));
+  }
+
+  /// Decodes the icons now, so the list scrolls in smoothly later.
+  void _precacheIcons(List<InstalledApp> apps, BuildContext context) {
+    for (final app in apps) {
+      final icon = app.icon;
+      if (icon == null) continue;
+      unawaited(precacheImage(MemoryImage(icon), context, onError: (_, _) {}));
+    }
   }
 }

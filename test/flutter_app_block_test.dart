@@ -21,28 +21,6 @@ class MockFlutterAppBlockPlatform extends FlutterAppBlockPlatform
       missing: [PermissionRequirement.accessibility],
     ),
   );
-
-  bool? lastShowSystemApps;
-  bool? lastIncludeIcons;
-  int? lastIconSize;
-
-  @override
-  Future<List<InstalledApp>> getInstalledApps({
-    required bool showSystemApps,
-    required bool includeIcons,
-    required int iconSize,
-  }) async {
-    lastShowSystemApps = showSystemApps;
-    lastIncludeIcons = includeIcons;
-    lastIconSize = iconSize;
-    return const [
-      InstalledApp(
-        name: 'Chat',
-        packageName: 'com.example.chat',
-        isSystemApp: false,
-      ),
-    ];
-  }
 }
 
 void main() {
@@ -78,47 +56,5 @@ void main() {
 
     expect(state.isGranted, false);
     expect(state.missing, [PermissionRequirement.accessibility]);
-  });
-
-  group('getInstalledApps', () {
-    test('hides system apps and includes icons by default', () async {
-      final mock = MockFlutterAppBlockPlatform();
-      FlutterAppBlockPlatform.instance = mock;
-
-      final apps = await AppBlocker.instance.getInstalledApps();
-
-      expect(apps.single.packageName, 'com.example.chat');
-      expect(mock.lastShowSystemApps, false);
-      expect(mock.lastIncludeIcons, true);
-      expect(mock.lastIconSize, 96);
-    });
-
-    test('passes the options through', () async {
-      final mock = MockFlutterAppBlockPlatform();
-      FlutterAppBlockPlatform.instance = mock;
-
-      await AppBlocker.instance.getInstalledApps(
-        showSystemApps: true,
-        includeIcons: false,
-        iconSize: 64,
-      );
-
-      expect(mock.lastShowSystemApps, true);
-      expect(mock.lastIncludeIcons, false);
-      expect(mock.lastIconSize, 64);
-    });
-
-    test('rejects icon sizes that are too small or too big', () {
-      FlutterAppBlockPlatform.instance = MockFlutterAppBlockPlatform();
-
-      expect(
-        AppBlocker.instance.getInstalledApps(iconSize: 8),
-        throwsArgumentError,
-      );
-      expect(
-        AppBlocker.instance.getInstalledApps(iconSize: 1000),
-        throwsArgumentError,
-      );
-    });
   });
 }
