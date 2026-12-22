@@ -148,24 +148,21 @@ class FlutterAppBlockPlugin :
     override suspend fun pickAppsNative(initial: AppSelectionDto?): AppSelectionDto? =
         throw FlutterError("unsupported", "Android uses the Flutter app picker.", null)
 
-    override fun block(selection: AppSelectionDto, durationMillis: Long?) {
+    override fun block(selection: AppSelectionDto) {
         val ctx = context ?: throw FlutterError("no-context", "Plugin is not attached.", null)
         val store = BlockedStore(ctx)
         // Never block the app that's doing the blocking, or you can't unblock.
         val packages = BlockedStore.packagesIn(selection.encoded).filter { it != ctx.packageName }
-        val until =
-            if (durationMillis == null) BlockList.FOREVER
-            else System.currentTimeMillis() + durationMillis
-        store.save(BlockList.add(store.load(), packages, until))
+        store.save(store.load() + packages)
     }
 
     override fun unblock(selection: AppSelectionDto?) {
         val ctx = context ?: throw FlutterError("no-context", "Plugin is not attached.", null)
         val store = BlockedStore(ctx)
         if (selection == null) {
-            store.save(emptyMap())
+            store.save(emptySet())
         } else {
-            store.save(BlockList.remove(store.load(), BlockedStore.packagesIn(selection.encoded)))
+            store.save(store.load() - BlockedStore.packagesIn(selection.encoded).toSet())
         }
     }
 

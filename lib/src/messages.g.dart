@@ -433,8 +433,8 @@ class FlutterAppBlockPluginApi {
     return pigeonVar_replyValue as AppSelectionDto?;
   }
 
-  /// Adds apps to the blocked list. A null duration means until unblocked.
-  Future<void> block(AppSelectionDto selection, int? durationMillis) async {
+  /// Adds apps to the blocked list. They stay blocked until unblocked.
+  Future<void> block(AppSelectionDto selection) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.block$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -443,7 +443,7 @@ class FlutterAppBlockPluginApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[selection, durationMillis],
+      <Object?>[selection],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(

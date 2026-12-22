@@ -119,7 +119,7 @@ internal class BlockOverlay(private val service: AccessibilityService) {
                             }
                             "stopBlocking" -> {
                                 val store = BlockedStore(service)
-                                store.save(BlockList.remove(store.load(), listOfNotNull(current)))
+                                store.save(store.load() - setOfNotNull(current))
                                 hide()
                                 result.success(null)
                             }

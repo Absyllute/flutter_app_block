@@ -40,7 +40,7 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
   }
 
     // TODO: real blocking comes in a later iOS commit.
-    public func block(selection: AppSelectionDto, durationMillis: Int64?) throws {
+    public func block(selection: AppSelectionDto) throws {
       throw BlockingNotReadyError()
     }
 

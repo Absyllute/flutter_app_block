@@ -82,17 +82,12 @@ class AppBlocker {
 
   /// Blocks the apps in [selection], on top of any already blocked.
   ///
-  /// Leave [duration] out to block until [unblock] is called.
-  ///
-  /// Note: this only saves the list for now. Enforcement comes next.
-  Future<void> block(AppSelection selection, {Duration? duration}) async {
-    if (duration != null && duration.inMilliseconds <= 0) {
-      throw ArgumentError.value(duration, 'duration', 'Must be above zero.');
-    }
+  /// They stay blocked until [unblock] is called.
+  Future<void> block(AppSelection selection) async {
     if (selection.isEmpty) return;
     _checkSelection(selection);
     if (!_screenSet) await setBlockerScreen(defaultBlockerScreen);
-    await FlutterAppBlockPlatform.instance.block(selection, duration: duration);
+    await FlutterAppBlockPlatform.instance.block(selection);
   }
 
   /// Unblocks the apps in [selection], or every app if you leave it out.

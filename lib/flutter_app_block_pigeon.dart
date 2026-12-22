@@ -14,8 +14,8 @@ class PigeonFlutterAppBlock extends FlutterAppBlockPlatform {
   final FlutterAppBlockPluginApi _hostApi;
 
   @override
-  Future<void> block(AppSelection selection, {Duration? duration}) {
-    return _hostApi.block(_toSelectionDto(selection), duration?.inMilliseconds);
+  Future<void> block(AppSelection selection) {
+    return _hostApi.block(_toSelectionDto(selection));
   }
 
   @override

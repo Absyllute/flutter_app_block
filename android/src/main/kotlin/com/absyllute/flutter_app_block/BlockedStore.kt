@@ -8,17 +8,13 @@ internal class BlockedStore(context: Context) {
     private val prefs =
         context.getSharedPreferences("flutter_app_block_blocked", Context.MODE_PRIVATE)
 
-    /** The blocks that are still running. */
-    fun load(): Map<String, Long> {
-        val saved = prefs.all.mapNotNull { (name, until) ->
-            if (until is Long) name to until else null
-        }.toMap()
-        return BlockList.active(saved, System.currentTimeMillis())
-    }
+    /** The package names of the blocked apps. */
+    // Each name is a key. The value doesn't matter, so older saves still load.
+    fun load(): Set<String> = prefs.all.keys.toSet()
 
-    fun save(blocked: Map<String, Long>) {
+    fun save(blocked: Set<String>) {
         val editor = prefs.edit().clear()
-        blocked.forEach { (name, until) -> editor.putLong(name, until) }
+        blocked.forEach { name -> editor.putBoolean(name, true) }
         editor.apply()
     }
 

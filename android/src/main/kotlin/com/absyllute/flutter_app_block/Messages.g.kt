@@ -446,8 +446,8 @@ interface FlutterAppBlockPluginApi {
    * Android never calls this, it uses a Flutter picker instead.
    */
   suspend fun pickAppsNative(initial: AppSelectionDto?): AppSelectionDto?
-  /** Adds apps to the blocked list. A null duration means until unblocked. */
-  fun block(selection: AppSelectionDto, durationMillis: Long?)
+  /** Adds apps to the blocked list. They stay blocked until unblocked. */
+  fun block(selection: AppSelectionDto)
   /** Removes apps from the blocked list. A null selection removes all. */
   fun unblock(selection: AppSelectionDto?)
   /** True if at least one app is blocked right now. */
@@ -557,9 +557,8 @@ interface FlutterAppBlockPluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val selectionArg = args[0] as AppSelectionDto
-            val durationMillisArg = args[1] as Long?
             val wrapped: List<Any?> = try {
-              api.block(selectionArg, durationMillisArg)
+              api.block(selectionArg)
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)

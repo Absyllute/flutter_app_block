@@ -7,8 +7,8 @@ class _Fake extends FlutterAppBlockPlatform with MockPlatformInterfaceMixin {
   final calls = <String>[];
 
   @override
-  Future<void> block(AppSelection selection, {Duration? duration}) async {
-    calls.add('block ${selection.packageNames} ${duration?.inMinutes}');
+  Future<void> block(AppSelection selection) async {
+    calls.add('block ${selection.packageNames}');
   }
 
   @override
@@ -37,21 +37,14 @@ void main() {
 
   tearDown(() => FlutterAppBlockPlatform.instance = original);
 
-  test('block passes the apps and duration on', () async {
-    await blocker.block(chat, duration: const Duration(minutes: 5));
-    expect(fake.calls, ['block [com.test.chat] 5']);
+  test('block passes the apps on', () async {
+    await blocker.block(chat);
+    expect(fake.calls, ['block [com.test.chat]']);
   });
 
   test('blocking nothing does nothing', () async {
     await blocker.block(AppSelection.empty);
     expect(fake.calls, isEmpty);
-  });
-
-  test('a zero duration is rejected', () async {
-    await expectLater(
-      blocker.block(chat, duration: Duration.zero),
-      throwsArgumentError,
-    );
   });
 
   test('an iOS selection is rejected on Android', () async {

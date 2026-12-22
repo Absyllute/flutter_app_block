@@ -415,8 +415,8 @@ protocol FlutterAppBlockPluginApi {
   /// (null if they cancelled). [initial] is what starts out ticked.
   /// Android never calls this, it uses a Flutter picker instead.
   func pickAppsNative(initial: AppSelectionDto?) async throws -> AppSelectionDto?
-  /// Adds apps to the blocked list. A null duration means until unblocked.
-  func block(selection: AppSelectionDto, durationMillis: Int64?) throws
+  /// Adds apps to the blocked list. They stay blocked until unblocked.
+  func block(selection: AppSelectionDto) throws
   /// Removes apps from the blocked list. A null selection removes all.
   func unblock(selection: AppSelectionDto?) throws
   /// True if at least one app is blocked right now.
@@ -517,15 +517,14 @@ class FlutterAppBlockPluginApiSetup {
     } else {
       pickAppsNativeChannel.setMessageHandler(nil)
     }
-    /// Adds apps to the blocked list. A null duration means until unblocked.
+    /// Adds apps to the blocked list. They stay blocked until unblocked.
     let blockChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.block\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       blockChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let selectionArg = args[0] as! AppSelectionDto
-        let durationMillisArg: Int64? = nilOrValue(args[1])
         do {
-          try api.block(selection: selectionArg, durationMillis: durationMillisArg)
+          try api.block(selection: selectionArg)
           reply(wrapResult(nil))
         } catch {
           reply(wrapError(error))
