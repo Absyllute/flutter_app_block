@@ -6,8 +6,10 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.PixelFormat
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.view.KeyEvent
 import android.view.WindowManager
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterTextureView
@@ -33,6 +35,9 @@ internal class BlockOverlay(private val service: AccessibilityService) {
     // Backup for "Close app": Android doesn't always tell us that home opened.
     private val handler = Handler(Looper.getMainLooper())
     private val hideLater = Runnable { hide() }
+
+    // Some apps only start playing a moment after opening, so we pause twice.
+    private val pauseLater = Runnable { pauseMedia() }
     private var current: String? = null
 
     /** An app the user was let into, until they leave it. */
@@ -63,12 +68,15 @@ internal class BlockOverlay(private val service: AccessibilityService) {
             view?.attachToFlutterEngine(engine!!)
             engine?.lifecycleChannel?.appIsResumed() // start drawing
             showing = true
+            pauseMedia()
+            handler.postDelayed(pauseLater, 1000L)
         }
         channel?.invokeMethod("show", appInfo())
     }
 
     fun hide() {
         handler.removeCallbacks(hideLater)
+        handler.removeCallbacks(pauseLater)
         if (!showing) return
         channel?.invokeMethod("show", null)
         engine?.lifecycleChannel?.appIsPaused()
@@ -143,6 +151,14 @@ internal class BlockOverlay(private val service: AccessibilityService) {
         engine = newEngine
         engineHandle = handle
         return true
+    }
+
+    /** Like pressing "pause" on a headset. It never starts anything playing. */
+    private fun pauseMedia() {
+        val audio = service.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            audio.dispatchMediaKeyEvent(KeyEvent(action, KeyEvent.KEYCODE_MEDIA_PAUSE))
+        }
     }
 
     private fun openBlocker() {
