@@ -163,7 +163,8 @@ internal class BlockOverlay(private val service: AccessibilityService) {
 
     private fun openBlocker() {
         val intent = service.packageManager.getLaunchIntentForPackage(service.packageName)
-        intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // TASK_ON_HOME: "back" from our app goes home, not to the blocked app.
+        intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME)
         // Don't hide here. The service hides the cover once our app is really open,
         // so backing out early can't uncover the blocked app.
         if (intent != null) service.startActivity(intent)
