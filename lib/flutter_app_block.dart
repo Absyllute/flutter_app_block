@@ -93,6 +93,17 @@ class AppBlocker {
     await FlutterAppBlockPlatform.instance.unblock(selection: selection);
   }
 
+  /// Android only: blocks apps by package name, like
+  /// `['com.google.android.youtube']`.
+  Future<void> blockPackages(List<String> packageNames) {
+    return block(AppSelection.fromPackageNames(packageNames));
+  }
+
+  /// Android only: unblocks these package names. An empty list does nothing.
+  Future<void> unblockPackages(List<String> packageNames) {
+    return unblock(selection: AppSelection.fromPackageNames(packageNames));
+  }
+
   /// True if at least one app is blocked right now.
   Future<bool> isBlocking() {
     return FlutterAppBlockPlatform.instance.isBlocking();
