@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app_picker_controller.dart';
 import '../models/app_selection.dart';
 import '../models/installed_app.dart';
-import 'app_picker_sheet.dart' show AppPickerLabels;
+import 'app_picker_scaffold.dart';
+import 'app_picker_sheet.dart' show AppPickerLabels, AppPickerSheet;
 
 /// Builds an app picker design.
 typedef AppPickerBuilder = Widget Function(
@@ -61,4 +62,76 @@ class _AppPickerHostState extends State<AppPickerHost> {
       builder: (context, _) => widget.builder(context, _picker),
     );
   }
+}
+
+/// How the picker is shown.
+enum AppPickerStyle {
+  /// A bottom sheet.
+  sheet,
+
+  /// A full screen.
+  screen,
+}
+
+/// Opens the picker and waits for the result (null if cancelled).
+Future<AppSelection?> showAppPicker(
+  BuildContext context, {
+  required AppPickerStyle style,
+  required AppPickerLabels labels,
+  AppPickerBuilder? builder,
+  List<InstalledApp>? apps,
+  Future<List<InstalledApp>>? appsFuture,
+  AppSelection? initialSelection,
+}) {
+  // A load that fails early is shown by the picker, not reported as unhandled.
+  appsFuture?.ignore();
+
+  Widget host(AppPickerBuilder design) => AppPickerHost(
+    builder: design,
+    labels: labels,
+    apps: apps,
+    appsFuture: appsFuture,
+    initialSelection: initialSelection,
+  );
+
+  if (style == AppPickerStyle.screen) {
+    return Navigator.of(context).push<AppSelection>(
+      MaterialPageRoute(
+        builder: (_) => host(
+          builder ?? (context, picker) => AppPickerScaffold(picker: picker),
+        ),
+      ),
+    );
+  }
+
+  if (builder == null) {
+    return AppPickerSheet.show(
+      context,
+      apps: apps,
+      appsFuture: appsFuture,
+      initialSelection: initialSelection,
+      labels: labels,
+    );
+  }
+
+  return showModalBottomSheet<AppSelection>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+      ),
+      child: FractionallySizedBox(
+        heightFactor: 0.9,
+        // The keyboard is already handled above.
+        child: MediaQuery.removeViewInsets(
+          context: sheetContext,
+          removeBottom: true,
+          child: host(builder),
+        ),
+      ),
+    ),
+  );
 }

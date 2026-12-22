@@ -3,6 +3,9 @@ export 'src/models/installed_app.dart';
 export 'src/models/permission_state.dart';
 export 'src/models/shield_config.dart';
 export 'src/app_picker_controller.dart';
+export 'src/widgets/app_picker_scaffold.dart';
+export 'src/widgets/app_picker_host.dart'
+    show AppPickerBuilder, AppPickerStyle;
 export 'src/widgets/app_picker_sheet.dart' hide AppPickerContent;
 export 'src/blocker_actions.dart';
 export 'src/models/blocked_app.dart';
@@ -24,6 +27,7 @@ import 'flutter_app_block_platform_interface.dart';
 import 'src/models/app_selection.dart';
 import 'src/models/installed_app.dart';
 import 'src/models/permission_state.dart';
+import 'src/widgets/app_picker_host.dart';
 import 'src/widgets/app_picker_sheet.dart';
 
 /// The single entry point for the plugin.
@@ -184,10 +188,11 @@ class AppBlocker {
 
   /// Lets the user choose apps. The same call works on both platforms:
   ///
-  /// * **Android:** opens [AppPickerSheet], a Flutter bottom sheet. Use
-  ///   [showSystemApps] and [labels] to adjust it.
+  /// * **Android:** opens a Flutter picker as a bottom sheet or a full screen
+  ///   ([style]). Pass [builder] to use your own design, and [showSystemApps]
+  ///   and [labels] to adjust it.
   /// * **iOS:** opens Apple's own picker. Apple decides how it looks, and
-  ///   [showSystemApps] and [labels] are ignored.
+  ///   [showSystemApps], [labels], [style] and [builder] are ignored.
   ///
   /// Returns the choice, or `null` if the user cancelled. Pass [initialSelection]
   /// to start with some apps already ticked.
@@ -199,6 +204,8 @@ class AppBlocker {
     AppSelection? initialSelection,
     bool showSystemApps = false,
     AppPickerLabels labels = const AppPickerLabels(),
+    AppPickerStyle style = AppPickerStyle.sheet,
+    AppPickerBuilder? builder,
   }) {
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return FlutterAppBlockPlatform.instance.pickAppsNative(
@@ -209,8 +216,10 @@ class AppBlocker {
     // Open the sheet straight away. A saved list shows at once. Without one,
     // the sheet shows a spinner until the list arrives.
     final saved = _loaded;
-    return AppPickerSheet.show(
+    return showAppPicker(
       context,
+      style: style,
+      builder: builder,
       apps: saved == null ? null : _filter(saved, showSystemApps),
       appsFuture: saved == null
           ? getInstalledApps(showSystemApps: showSystemApps)
