@@ -61,9 +61,6 @@ class AppSelectionDto {
 )
 @HostApi()
 abstract class FlutterAppBlockPluginApi {
-  /// Returns the system version of the host platform.
-  String getPlatformVersion();
-
   /// Looks at the current permissions without asking the user for anything.
   PermissionStateDto checkPermission();
 

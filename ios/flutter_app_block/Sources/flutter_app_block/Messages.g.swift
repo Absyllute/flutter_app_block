@@ -401,8 +401,6 @@ class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol FlutterAppBlockPluginApi {
-  /// Returns the system version of the host platform.
-  func getPlatformVersion() throws -> String
   /// Looks at the current permissions without asking the user for anything.
   func checkPermission() throws -> PermissionStateDto
   /// Asks the user for whatever is missing, then returns the new state.
@@ -431,20 +429,6 @@ class FlutterAppBlockPluginApiSetup {
   /// Sets up an instance of `FlutterAppBlockPluginApi` to handle messages through the `binaryMessenger`.
   static func setUp(binaryMessenger: FlutterBinaryMessenger, api: FlutterAppBlockPluginApi?, messageChannelSuffix: String = "") {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
-    /// Returns the system version of the host platform.
-    let getPlatformVersionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.getPlatformVersion\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-    if let api = api {
-      getPlatformVersionChannel.setMessageHandler { _, reply in
-        do {
-          let result = try api.getPlatformVersion()
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      getPlatformVersionChannel.setMessageHandler(nil)
-    }
     /// Looks at the current permissions without asking the user for anything.
     let checkPermissionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.checkPermission\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

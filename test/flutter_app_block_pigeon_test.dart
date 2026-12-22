@@ -18,9 +18,6 @@ class FakeHostApi extends FlutterAppBlockPluginApi {
   );
 
   @override
-  Future<String> getPlatformVersion() async => '42';
-
-  @override
   Future<PermissionStateDto> checkPermission() async => checkResult;
 
   @override
@@ -60,10 +57,6 @@ void main() {
   setUp(() {
     fake = FakeHostApi();
     platform = PigeonFlutterAppBlock(api: fake);
-  });
-
-  test('getPlatformVersion returns what the host api returns', () async {
-    expect(await platform.getPlatformVersion(), '42');
   });
 
   group('checkPermission', () {

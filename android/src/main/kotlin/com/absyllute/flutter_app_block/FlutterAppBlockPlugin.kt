@@ -79,8 +79,6 @@ class FlutterAppBlockPlugin :
 
     // ---- API ----
 
-    override fun getPlatformVersion(): String = "Android ${android.os.Build.VERSION.RELEASE}"
-
     override fun checkPermission(): PermissionStateDto {
         val ctx = context ?: throw FlutterError("no-context", "Plugin is not attached.", null)
 

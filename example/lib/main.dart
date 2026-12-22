@@ -45,8 +45,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  String _platform = '';
-
   PermissionState? _permission;
   String? _permissionError;
 
@@ -60,7 +58,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _loadPlatform();
     _check();
     _loadApps();
 
@@ -69,17 +66,6 @@ class _HomePageState extends State<HomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppBlocker.instance.preloadInstalledApps(context: context);
     });
-  }
-
-  Future<void> _loadPlatform() async {
-    String name;
-    try {
-      name = await AppBlocker.instance.getPlatformVersion() ?? '';
-    } catch (_) {
-      name = '';
-    }
-    if (!mounted) return;
-    setState(() => _platform = name);
   }
 
   Future<void> _check() => _runPermission(AppBlocker.instance.checkPermission);
@@ -171,16 +157,6 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (_platform.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12, left: 4),
-                      child: Text(
-                        'Running on $_platform',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
                   _PermissionCard(
                     state: _permission,
                     error: _permissionError,

@@ -5,9 +5,10 @@ import 'package:integration_test/integration_test.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('getPlatformVersion test', (WidgetTester tester) async {
-    final AppBlocker plugin = AppBlocker.instance;
-    final String? version = await plugin.getPlatformVersion();
-    expect(version?.isNotEmpty, true);
+  // Runs on a real device, so it proves Dart can reach the native code.
+  testWidgets('checkPermission answers from the native side', (tester) async {
+    final state = await AppBlocker.instance.checkPermission();
+
+    expect(state, isA<PermissionState>());
   });
 }

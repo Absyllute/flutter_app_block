@@ -8,10 +8,6 @@ public class FlutterAppBlockPlugin: NSObject, FlutterPlugin, FlutterAppBlockPlug
     FlutterAppBlockPluginApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
   }
 
-  public func getPlatformVersion() throws -> String {
-    return "iOS " + UIDevice.current.systemVersion
-  }
-
   /// Looks at the current Screen Time permission without asking the user.
   public func checkPermission() throws -> PermissionStateDto {
     return permissionState(for: AuthorizationCenter.shared.authorizationStatus)

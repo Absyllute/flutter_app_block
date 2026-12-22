@@ -426,8 +426,6 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface FlutterAppBlockPluginApi {
-  /** Returns the system version of the host platform. */
-  fun getPlatformVersion(): String
   /** Looks at the current permissions without asking the user for anything. */
   fun checkPermission(): PermissionStateDto
   /**
@@ -464,21 +462,6 @@ interface FlutterAppBlockPluginApi {
     @JvmOverloads
     fun setUp(binaryMessenger: BinaryMessenger, api: FlutterAppBlockPluginApi?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.getPlatformVersion$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.getPlatformVersion())
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
       run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_app_block.FlutterAppBlockPluginApi.checkPermission$separatedMessageChannelSuffix", codec)
         if (api != null) {

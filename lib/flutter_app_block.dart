@@ -45,12 +45,6 @@ class AppBlocker {
   // The load that is running right now, so callers can share it.
   Future<List<InstalledApp>>? _loading;
 
-  /// Temporary method from the template. We'll delete it once we have real
-  /// methods. It proves Dart can talk to Kotlin and Swift.
-  Future<String?> getPlatformVersion() {
-    return FlutterAppBlockPlatform.instance.getPlatformVersion();
-  }
-
   /// Checks what is allowed right now, without asking the user.
   Future<PermissionState> checkPermission() {
     return FlutterAppBlockPlatform.instance.checkPermission();

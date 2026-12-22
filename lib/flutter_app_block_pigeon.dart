@@ -33,11 +33,6 @@ class PigeonFlutterAppBlock extends FlutterAppBlockPlatform {
   Future<bool> isBlocking() => _hostApi.isBlocking();
 
   @override
-  Future<String?> getPlatformVersion() async {
-    return _hostApi.getPlatformVersion();
-  }
-
-  @override
   Future<PermissionState> checkPermission() async {
     return _toPermissionState(await _hostApi.checkPermission());
   }

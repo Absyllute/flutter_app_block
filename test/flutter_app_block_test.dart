@@ -8,9 +8,6 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 class MockFlutterAppBlockPlatform extends FlutterAppBlockPlatform
     with MockPlatformInterfaceMixin {
   @override
-  Future<String?> getPlatformVersion() => Future.value('42');
-
-  @override
   Future<PermissionState> checkPermission() =>
       Future.value(PermissionState.granted());
 
@@ -33,12 +30,6 @@ void main() {
 
   test('$PigeonFlutterAppBlock is the default instance', () {
     expect(initialPlatform, isInstanceOf<PigeonFlutterAppBlock>());
-  });
-
-  test('getPlatformVersion goes through the platform interface', () async {
-    FlutterAppBlockPlatform.instance = MockFlutterAppBlockPlatform();
-
-    expect(await AppBlocker.instance.getPlatformVersion(), '42');
   });
 
   test('checkPermission goes through the platform interface', () async {
