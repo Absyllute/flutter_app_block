@@ -167,6 +167,42 @@ final selection = await AppBlocker.instance.openAppPicker(
 
 Colours and fonts follow your `material_ui` theme.
 
+### Restyling and replacing parts
+
+Use `theme` to restyle the default picker and `builders` to replace parts of it.
+
+```dart
+final selection = await AppBlocker.instance.openAppPicker(
+  context,
+  builder: (context, picker) => AppPickerScaffold(
+    picker: picker,
+    theme: const AppPickerTheme(iconSize: 48),
+    builders: AppPickerBuilders(
+      searchBar: (context, controller, picker) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: SearchBar(
+          controller: controller, // filters the list as you type
+          hintText: 'Find an app',
+        ),
+      ),
+    ),
+  ),
+);
+```
+
+| Builder     | Replaces                           |
+|-------------|------------------------------------|
+| `header`    | The title area and selected count  |
+| `searchBar` | The search box                     |
+| `item`      | A row in the list                  |
+| `appIcon`   | The icon in the default row        |
+| `loading`   | The loading spinner                |
+| `error`     | The message when apps fail to load |
+| `empty`     | The message when nothing matches   |
+| `footer`    | The Cancel and Done buttons        |
+
+To change only the look of the search box, use `AppPickerTheme(searchDecoration: ...)`.
+
 ### Fully custom flow
 
 ```dart

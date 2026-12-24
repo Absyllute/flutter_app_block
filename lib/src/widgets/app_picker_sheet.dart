@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_picker_controller.dart';
 import '../models/app_selection.dart';
-import 'app_picker_host.dart';
 import '../models/installed_app.dart';
+import 'app_picker_host.dart';
 
 String _defaultSelectedCount(int count) => '$count selected';
 
@@ -33,10 +33,115 @@ class AppPickerLabels {
   final String loadFailed;
 }
 
+/// Changes how the default parts of the picker look.
+///
+/// Anything you leave out keeps its default. To replace a part completely,
+/// use [AppPickerBuilders].
+class AppPickerTheme {
+  const AppPickerTheme({
+    this.titleStyle,
+    this.countStyle,
+    this.headerPadding = const EdgeInsets.fromLTRB(24, 0, 24, 12),
+    this.searchDecoration,
+    this.searchTextStyle,
+    this.searchPadding = const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    this.listPadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    this.itemPadding = const EdgeInsets.symmetric(vertical: 2),
+    this.itemContentPadding = const EdgeInsets.symmetric(horizontal: 12),
+    this.itemShape,
+    this.itemTitleStyle,
+    this.tileColor,
+    this.selectedTileColor,
+    this.checkboxColor,
+    this.checkboxAffinity = ListTileControlAffinity.trailing,
+    this.iconSize = 40,
+    this.iconBorderRadius = const BorderRadius.all(Radius.circular(10)),
+    this.cancelButtonStyle,
+    this.doneButtonStyle,
+    this.footerPadding = const EdgeInsets.fromLTRB(24, 8, 24, 16),
+  });
+
+  final TextStyle? titleStyle;
+  final TextStyle? countStyle;
+  final EdgeInsetsGeometry headerPadding;
+
+  /// Replaces the look of the search box. The search icon, hint and clear
+  /// button are still added unless you set your own.
+  final InputDecoration? searchDecoration;
+  final TextStyle? searchTextStyle;
+  final EdgeInsetsGeometry searchPadding;
+
+  final EdgeInsetsGeometry listPadding;
+  final EdgeInsetsGeometry itemPadding;
+  final EdgeInsetsGeometry itemContentPadding;
+  final ShapeBorder? itemShape;
+  final TextStyle? itemTitleStyle;
+  final Color? tileColor;
+  final Color? selectedTileColor;
+  final Color? checkboxColor;
+  final ListTileControlAffinity checkboxAffinity;
+
+  final double iconSize;
+  final BorderRadius iconBorderRadius;
+
+  final ButtonStyle? cancelButtonStyle;
+  final ButtonStyle? doneButtonStyle;
+  final EdgeInsetsGeometry footerPadding;
+}
+
+/// Replaces parts of the picker with your own widgets.
+class AppPickerBuilders {
+  const AppPickerBuilders({
+    this.header,
+    this.searchBar,
+    this.item,
+    this.appIcon,
+    this.loading,
+    this.error,
+    this.empty,
+    this.footer,
+  });
+
+  /// Replaces the title and selected count.
+  final Widget Function(BuildContext context, AppPickerController picker)?
+  header;
+
+  /// Replaces the search box. Give [controller] to your text field and the
+  /// list filters as the user types. Call `controller.clear()` to reset it.
+  final Widget Function(
+    BuildContext context,
+    TextEditingController controller,
+    AppPickerController picker,
+  )?
+  searchBar;
+
+  /// Replaces a row. Use `picker.isSelected(app)` and `picker.toggle(app)`.
+  final Widget Function(
+    BuildContext context,
+    AppPickerController picker,
+    InstalledApp app,
+  )?
+  item;
+
+  /// Replaces the icon in the default row.
+  final Widget Function(BuildContext context, InstalledApp app)? appIcon;
+
+  final WidgetBuilder? loading;
+  final WidgetBuilder? error;
+
+  /// Shown when the search matches nothing.
+  final WidgetBuilder? empty;
+
+  /// Replaces the buttons. Call `picker.done` and `picker.cancel`.
+  final Widget Function(BuildContext context, AppPickerController picker)?
+  footer;
+}
+
 /// A ready-made app picker: a search box and a list of apps with checkboxes.
 ///
 /// It follows the theme of your app, so it works in light and dark mode
-/// without any setup.
+/// without any setup. Use [theme] to restyle it and [builders] to replace
+/// parts of it.
 ///
 /// Open it with [AppPickerSheet.show]. It returns:
 /// * an [AppSelection] when the user taps Done (empty if nothing was ticked),
@@ -52,6 +157,8 @@ class AppPickerSheet extends StatefulWidget {
     this.appsFuture,
     this.initialSelection,
     this.labels = const AppPickerLabels(),
+    this.theme = const AppPickerTheme(),
+    this.builders = const AppPickerBuilders(),
   }) : assert(apps != null || appsFuture != null, 'Give apps or appsFuture.');
 
   /// Apps you already have. They show immediately.
@@ -64,6 +171,8 @@ class AppPickerSheet extends StatefulWidget {
   final AppSelection? initialSelection;
 
   final AppPickerLabels labels;
+  final AppPickerTheme theme;
+  final AppPickerBuilders builders;
 
   /// Shows the picker in a bottom sheet and waits for the result.
   /// Pass [apps], [appsFuture], or both.
@@ -73,6 +182,12 @@ class AppPickerSheet extends StatefulWidget {
     Future<List<InstalledApp>>? appsFuture,
     AppSelection? initialSelection,
     AppPickerLabels labels = const AppPickerLabels(),
+    AppPickerTheme theme = const AppPickerTheme(),
+    AppPickerBuilders builders = const AppPickerBuilders(),
+    double heightFactor = 0.9,
+    Color? backgroundColor,
+    ShapeBorder? shape,
+    bool showDragHandle = true,
   }) {
     // If loading fails before the sheet is built, don't report it as an
     // unhandled error. The sheet still receives it and shows a message.
@@ -82,19 +197,25 @@ class AppPickerSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
+      showDragHandle: showDragHandle,
+      backgroundColor: backgroundColor,
+      shape: shape,
+      // Keeps the content inside a custom shape.
+      clipBehavior: shape == null ? null : Clip.antiAlias,
       builder: (sheetContext) => Padding(
         // Lifts the sheet above the keyboard while the user is searching.
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
         ),
         child: FractionallySizedBox(
-          heightFactor: 0.9,
+          heightFactor: heightFactor,
           child: AppPickerSheet(
             apps: apps,
             appsFuture: appsFuture,
             initialSelection: initialSelection,
             labels: labels,
+            theme: theme,
+            builders: builders,
           ),
         ),
       ),
@@ -113,7 +234,11 @@ class _AppPickerSheetState extends State<AppPickerSheet> {
       appsFuture: widget.appsFuture,
       initialSelection: widget.initialSelection,
       labels: widget.labels,
-      builder: (context, picker) => AppPickerContent(picker: picker),
+      builder: (context, picker) => AppPickerContent(
+        picker: picker,
+        theme: widget.theme,
+        builders: widget.builders,
+      ),
     );
   }
 }
@@ -125,11 +250,18 @@ class AppPickerContent extends StatefulWidget {
     required this.picker,
     this.showTitle = true,
     this.itemBuilder,
+    this.theme = const AppPickerTheme(),
+    this.builders = const AppPickerBuilders(),
   });
 
   final AppPickerController picker;
   final bool showTitle;
+
+  /// Replaces a row. Takes priority over [AppPickerBuilders.item].
   final Widget Function(BuildContext context, InstalledApp app)? itemBuilder;
+
+  final AppPickerTheme theme;
+  final AppPickerBuilders builders;
 
   @override
   State<AppPickerContent> createState() => _AppPickerContentState();
@@ -141,164 +273,232 @@ class _AppPickerContentState extends State<AppPickerContent> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  void _clearSearch() {
-    _searchController.clear();
-    widget.picker.search('');
+  void _onSearchChanged() {
+    // The listener also fires when only the cursor moves.
+    final text = _searchController.text;
+    if (text != widget.picker.query) widget.picker.search(text);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final picker = widget.picker;
-    final labels = picker.labels;
-    final visible = picker.apps;
+    final builders = widget.builders;
 
     return Column(
       children: [
-        // Title and how many apps are ticked.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.showTitle) ...[
-                  Text(labels.title, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 2),
-                ],
-                Text(
-                  labels.selectedCount(picker.selectedCount),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        // Search box.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: TextField(
-            controller: _searchController,
-            textInputAction: TextInputAction.search,
-            onChanged: picker.search,
-            decoration: InputDecoration(
-              hintText: labels.searchHint,
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: picker.query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: _clearSearch,
-                    ),
-              filled: true,
-              fillColor: scheme.surfaceContainerHigh,
-              contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(28),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(28),
-                borderSide: BorderSide(color: scheme.primary, width: 2),
-              ),
-            ),
-          ),
-        ),
-
-        // The apps.
-        Expanded(
-          child: picker.isLoading || picker.hasError
-              // Nothing to show yet: a spinner, or an error message.
-              ? (picker.hasError
-                    ? _EmptyState(
-                        icon: Icons.error_outline,
-                        text: labels.loadFailed,
-                      )
-                    : const Center(child: CircularProgressIndicator()))
-              : visible.isEmpty
-              ? _EmptyState(text: labels.noResults)
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  itemCount: visible.length,
-                  itemBuilder: (context, index) {
-                    final app = visible[index];
-                    final custom = widget.itemBuilder;
-                    if (custom != null) return custom(context, app);
-                    final ticked = picker.isSelected(app);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: CheckboxListTile(
-                        value: ticked,
-                        onChanged: (_) => picker.toggle(app),
-                        controlAffinity: ListTileControlAffinity.trailing,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        tileColor: ticked
-                            ? scheme.secondaryContainer.withValues(alpha: 0.6)
-                            : null,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                        ),
-                        secondary: _AppIcon(icon: app.icon),
-                        title: Text(
-                          app.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-        ),
-
-        // Buttons.
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: picker.cancel,
-                    child: Text(labels.cancel),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: picker.done,
-                    child: Text(labels.done),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        builders.header?.call(context, picker) ?? _buildHeader(context),
+        builders.searchBar?.call(context, _searchController, picker) ??
+            _buildSearchBar(context),
+        Expanded(child: _buildList(context)),
+        builders.footer?.call(context, picker) ?? _buildFooter(context),
       ],
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = widget.theme;
+    final picker = widget.picker;
+    final labels = picker.labels;
+
+    return Padding(
+      padding: style.headerPadding,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.showTitle) ...[
+              Text(
+                labels.title,
+                style: style.titleStyle ?? theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 2),
+            ],
+            Text(
+              labels.selectedCount(picker.selectedCount),
+              style:
+                  style.countStyle ??
+                  theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final picker = widget.picker;
+    final style = widget.theme;
+
+    final decoration =
+        style.searchDecoration ??
+        InputDecoration(
+          filled: true,
+          fillColor: scheme.surfaceContainerHigh,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(28),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(28),
+            borderSide: BorderSide(color: scheme.primary, width: 2),
+          ),
+        );
+
+    final clearButton = picker.query.isEmpty
+        ? null
+        : IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: _searchController.clear,
+          );
+
+    return Padding(
+      padding: style.searchPadding,
+      child: TextField(
+        controller: _searchController,
+        textInputAction: TextInputAction.search,
+        style: style.searchTextStyle,
+        decoration: decoration.copyWith(
+          hintText: decoration.hint == null
+              ? decoration.hintText ?? picker.labels.searchHint
+              : null,
+          prefixIcon: decoration.prefixIcon ?? const Icon(Icons.search),
+          suffixIcon: decoration.suffixIcon ?? clearButton,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildList(BuildContext context) {
+    final picker = widget.picker;
+    final builders = widget.builders;
+    final labels = picker.labels;
+
+    if (picker.hasError) {
+      return builders.error?.call(context) ??
+          _EmptyState(icon: Icons.error_outline, text: labels.loadFailed);
+    }
+    if (picker.isLoading) {
+      return builders.loading?.call(context) ??
+          const Center(child: CircularProgressIndicator());
+    }
+
+    final visible = picker.apps;
+    if (visible.isEmpty) {
+      return builders.empty?.call(context) ??
+          _EmptyState(text: labels.noResults);
+    }
+
+    return ListView.builder(
+      padding: widget.theme.listPadding,
+      itemCount: visible.length,
+      itemBuilder: (context, index) {
+        final app = visible[index];
+        return widget.itemBuilder?.call(context, app) ??
+            builders.item?.call(context, picker, app) ??
+            _buildRow(context, app);
+      },
+    );
+  }
+
+  Widget _buildRow(BuildContext context, InstalledApp app) {
+    final scheme = Theme.of(context).colorScheme;
+    final picker = widget.picker;
+    final style = widget.theme;
+    final ticked = picker.isSelected(app);
+
+    return Padding(
+      padding: style.itemPadding,
+      child: CheckboxListTile(
+        value: ticked,
+        onChanged: (_) => picker.toggle(app),
+        activeColor: style.checkboxColor,
+        controlAffinity: style.checkboxAffinity,
+        shape:
+            style.itemShape ??
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        tileColor: ticked
+            ? style.selectedTileColor ??
+                  scheme.secondaryContainer.withValues(alpha: 0.6)
+            : style.tileColor,
+        contentPadding: style.itemContentPadding,
+        secondary:
+            widget.builders.appIcon?.call(context, app) ??
+            _AppIcon(
+              icon: app.icon,
+              size: style.iconSize,
+              borderRadius: style.iconBorderRadius,
+            ),
+        title: Text(
+          app.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.itemTitleStyle,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooter(BuildContext context) {
+    final picker = widget.picker;
+    final style = widget.theme;
+    final labels = picker.labels;
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: style.footerPadding,
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                style: style.cancelButtonStyle,
+                onPressed: picker.cancel,
+                child: Text(labels.cancel),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton(
+                style: style.doneButtonStyle,
+                onPressed: picker.done,
+                child: Text(labels.done),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 /// An app icon with rounded corners, or a plain placeholder.
 class _AppIcon extends StatelessWidget {
-  const _AppIcon({required this.icon});
+  const _AppIcon({
+    required this.icon,
+    required this.size,
+    required this.borderRadius,
+  });
 
   final Uint8List? icon;
+  final double size;
+  final BorderRadius borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -306,9 +506,9 @@ class _AppIcon extends StatelessWidget {
     final bytes = icon;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: borderRadius,
       child: SizedBox.square(
-        dimension: 40,
+        dimension: size,
         child: bytes == null
             ? ColoredBox(
                 color: scheme.surfaceContainerHighest,

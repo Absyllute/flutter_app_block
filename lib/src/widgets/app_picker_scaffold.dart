@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_picker_controller.dart';
 import '../models/installed_app.dart';
-import 'app_picker_sheet.dart' show AppPickerContent;
+import 'app_picker_sheet.dart'
+    show AppPickerBuilders, AppPickerContent, AppPickerTheme;
 
 /// An app picker that works like a [Scaffold], with every part optional.
 class AppPickerScaffold extends StatelessWidget {
@@ -12,6 +13,8 @@ class AppPickerScaffold extends StatelessWidget {
     this.appBar,
     this.body,
     this.itemBuilder,
+    this.theme = const AppPickerTheme(),
+    this.builders = const AppPickerBuilders(),
     this.backgroundColor,
     this.bottomNavigationBar,
     this.floatingActionButton,
@@ -27,6 +30,12 @@ class AppPickerScaffold extends StatelessWidget {
 
   /// Replaces one row of the default list.
   final Widget Function(BuildContext context, InstalledApp app)? itemBuilder;
+
+  /// Restyles the default body.
+  final AppPickerTheme theme;
+
+  /// Replaces parts of the default body.
+  final AppPickerBuilders builders;
 
   final Color? backgroundColor;
   final Widget? bottomNavigationBar;
@@ -45,6 +54,8 @@ class AppPickerScaffold extends StatelessWidget {
             picker: picker,
             showTitle: false,
             itemBuilder: itemBuilder,
+            theme: theme,
+            builders: builders,
           ),
     );
   }
